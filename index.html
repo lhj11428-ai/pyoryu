@@ -254,6 +254,26 @@ body.touch #guideEl.fold>br,body.touch #guideEl.fold>span:first-child,body.touch
 body.touch #guideEl.fold::before{content:"📌 "}body.touch #guideEl.fold>button{margin:0 0 0 6px!important}body.touch #guideEl.fold>b{font-size:12.5px!important;display:inline-block;max-width:140px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}body.touch #guideEl.fold{max-width:300px!important}body.touch #guideEl>button{padding:4px 9px!important;font-size:11.5px}
 #wxTint,#wxFlash{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:4}
 #wxTint{background:radial-gradient(ellipse at 50% 0%,#ffb347 0%,#ff7b22 55%,#ffd34d 100%);transition:opacity 1.5s}#wxFlash{background:#fff;z-index:6}
+/* 📋 할 일 상자 하나로 (지금 할 일 + 오늘의 할 일 + 숙련도) */
+#leftPanel{width:300px}
+#lpTop{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+#lpTop #lpSum{margin-left:auto;font-size:12px;color:#ffe9a8;font-weight:bold;white-space:nowrap}
+#lpTop button{padding:2px 8px;font-size:11px;white-space:nowrap}
+#leftPanel.fold #lpTop{float:right;margin:0 0 0 8px;height:26px}#leftPanel.fold #lpTitle{display:none}
+#leftPanel #guideEl{position:static!important;max-width:none!important;background:none!important;border:0!important;border-bottom:1px solid #ffffff1f!important;padding:0 0 6px!important;margin-bottom:6px;pointer-events:auto!important;font-size:12.5px!important;z-index:auto!important}
+#leftPanel.fold #guideEl{padding:0!important;margin:0;border-bottom:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:26px!important;cursor:pointer}
+#leftPanel.fold #guideEl>br,#leftPanel.fold #guideEl>span:first-child,#leftPanel.fold #guideEl>span[style*="opacity"],#leftPanel.fold #guideEl>span[style*="#ffd34d"]{display:none}
+#leftPanel.fold #guideEl::before{content:"📌 "}
+#leftPanel.fold #guideEl>b{font-size:12.5px!important;display:inline-block;max-width:128px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+#leftPanel.fold #guideEl>button{margin:0 0 0 6px!important}
+#leftPanel #guideEl>button{padding:3px 9px!important;font-size:11.5px}
+#lpAlt{display:none;font-size:12.5px;line-height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+#leftPanel.fold.noguide #lpAlt{display:block}
+#leftPanel .lpHead{margin:2px 0}
+body.touch #leftPanel .lpHead{position:static;background:none;margin:2px 0;padding:0}
+body.touch #leftPanel.fold{width:370px}#leftPanel.fold{width:350px}
+body.touch #leftPanel:not(.fold) #lpTop{position:sticky;top:-5px;background:#10202c;z-index:1;margin:-5px -8px 4px;padding:5px 8px}
+body.touch #lpTop button{padding:5px 10px}
 #rad{position:absolute;inset:0;pointer-events:none;z-index:3;display:none}#rad.on{display:block}
 .rdi{position:absolute;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;pointer-events:auto;background:rgba(16,30,44,.95);border:2px solid #f2b84b;color:#fff;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;box-shadow:0 3px 12px #000a;animation:radPop .16s ease-out;touch-action:none;overflow:visible}
 .rdi:hover:not(:disabled){background:rgba(16,30,44,.95)}.rdi:active{background:rgba(242,184,75,.85)}
@@ -266,7 +286,7 @@ body.touch #guideEl.fold::before{content:"📌 "}body.touch #guideEl.fold>button
 @keyframes radPop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
 body.rad-open #tcWep,body.rad-open #tcCrouch,body.rad-open #tcJump,body.rad-open #tcCamp,body.rad-open #hint,body.rad-open #tipEl{visibility:hidden}
 #tcEat.on,#tcDrink.on{border-color:#ffd34d;background:rgba(150,104,20,.85)}
-body.touch #leftPanel:not(.fold)~#guideEl,body.touch:not(.tc-show) #guideEl,body.touch.tc-dun #guideEl{display:none!important}
+
 body.touch #tipEl{left:auto!important;right:calc(240px + var(--sr))!important;bottom:calc(8px + var(--sb))!important;transform:none!important;max-width:min(340px,36vw)!important;font-size:12px!important;padding:7px 12px!important}
 body.touch:not(.tc-show) #tipEl{visibility:hidden}
 body.touch #toast{font-size:13px;padding:6px 14px;max-width:60vw;white-space:normal;text-align:center}
@@ -4941,6 +4961,19 @@ startFishing=(f=>function(){const r=f.apply(this,arguments);if(MG&&MG.type==='fi
 /* 밤에 불가에 처음 앉으면 한 번 알려 주기 */
 updateUI=(f=>function(){const r=f.apply(this,arguments);if(G&&G.started&&!G.over&&!G.modal&&!D&&G.flags&&!G.flags.skyTip&&skyNight()&&G.storm<=0&&nearWarm()){G.flags.skyTip=1;const m='🌌 밤엔 모닥불·은신처에서 밤하늘을 볼 수 있어. 별자리도 찾고 별똥별에 소원도 빌어 봐!';toast(m);log(m)}return r})(updateUI);
 
+/* ---------- 📋 할 일 상자 합치기: 📌 지금 할 일(가이드·구조 길잡이)을 오늘의 할 일 상자 안으로 ---------- */
+{const lp=document.getElementById('leftPanel'),head=lp.querySelector('.lpHead'),body=document.getElementById('lpBody'),fb=document.getElementById('lpFold');
+  const top=document.createElement('div');top.id='lpTop';top.innerHTML='<b id="lpTitle">📋 할 일</b><span id="lpSum"></span>';top.appendChild(fb);
+  const alt=document.createElement('div');alt.id='lpAlt';
+  lp.insertBefore(top,lp.firstChild);top.after(guideEl);guideEl.after(alt);body.insertBefore(head,body.firstChild);
+  guideEl.addEventListener('click',e=>{if(!e.target.closest('button')&&lp.classList.contains('fold'))fb.click()});
+  alt.addEventListener('click',()=>fb.click());
+  document.addEventListener('pointerdown',e=>{if(document.body.classList.contains('touch')&&!lp.classList.contains('fold')&&e.target.closest('#cv,#tcJoy'))fb.click()},true);
+  guideTick=(f=>function(){const r=f.apply(this,arguments);const off=guideEl.style.display!=='block';if(lp.classList.contains('noguide')!==off)lp.classList.toggle('noguide',off);return r})(guideTick);
+  updateUI=(f=>function(){const r=f.apply(this,arguments);if(!G||!G.quests)return r;
+    const d=G.quests.filter(q=>q.done).length,s=uiOn('quests')?`📋 ${d}/${G.quests.length}`:'',el=document.getElementById('lpSum');if(el.textContent!==s)el.textContent=s;
+    const q=G.quests.find(q=>!q.done),a=q?`⬜ ${q.text} ${Math.min(q.have,q.need)}/${q.need}`:'🎉 오늘 할 일을 다 했어!';if(alt.textContent!==a)alt.textContent=a;return r})(updateUI);}
+
 /* ---------- 📱 모바일 · 터치 조작 ---------- */
 const TC=(()=>{
   const $=id=>document.getElementById(id),body=document.body,side=$('side'),zone=$('tcJoy'),base=$('tcBase'),knob=$('tcKnob');
@@ -5007,9 +5040,6 @@ const TC=(()=>{
   dOf('title','menu');dOf('petCard','menu');dOf('inv','bag');dOf('crafts','craft');
   function dtab(k){side.dataset.dt=k;side.scrollTop=0;for(const b of document.querySelectorAll('#tcHead [data-dt]'))b.classList.toggle('sel',b.dataset.dt===k)}
   $('tcHead').addEventListener('click',e=>{const b=e.target.closest('[data-dt]');if(b)dtab(b.dataset.dt)});dtab('craft');
-  /* 다음 할 일: 평소 한 줄, 누르면 펼치기 */
-  guideEl.classList.add('fold');
-  guideEl.addEventListener('click',e=>{if(on&&!e.target.closest('button'))guideEl.classList.toggle('fold')});
   cv.addEventListener('pointerdown',()=>{if(on)closeSide()});
   $('mapWrap').addEventListener('click',()=>{if(on&&G&&!G.modal){mapBig=!mapBig;qMapT=0;mapDirty=true}});
 
@@ -5070,7 +5100,7 @@ const TC=(()=>{
     if(portrait()&&v)togglePause(true);
     {const b=tipEl.style.display==='block'?(stage.clientHeight-tipEl.offsetTop+6)+'px':'';if(hintEl.style.bottom!==b)hintEl.style.bottom=b}
     if(D){const h=$('hudBox'),t=($('statsWrap').offsetTop+h.offsetHeight+6)+'px';if(dhud.style.top!==t)dhud.style.top=t}
-    if(guideEl.style.display==='block'){const lp=$('leftPanel'),t=(lp.style.display!=='none'?lp.offsetTop+lp.offsetHeight:56)+6+'px';if(guideEl.style.top!==t)guideEl.style.top=t}}
+  }
   guideTick=(f=>function(dt){if(on&&!shown&&tipT>0)tipT+=dt;const r=f.apply(this,arguments);tick();return r})(guideTick);
   uiCallout=(f=>function(sel,txt){const el=on&&document.querySelector(sel);return f.call(this,el&&el.closest('#side')&&!side.classList.contains('open')?'#tcBag':sel,txt)})(uiCallout);
   addEventListener('resize',()=>{radClose();apply();if(on&&jid===null)home()});
