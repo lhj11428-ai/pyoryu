@@ -193,6 +193,9 @@ kbd{background:#0006;border-radius:3px;padding:0 4px;font-size:11px;color:var(--
 #mapWrap{position:absolute;right:12px;top:12px;background:#000a;border-radius:8px;padding:6px;pointer-events:none}
 #minimap{display:block;width:220px;height:160px;border-radius:4px;image-rendering:pixelated}
 #mapWrap small{display:block;text-align:center;font-size:11px;color:var(--mut);margin-top:3px}
+#mapWrap #bioNew{display:none;color:#ffd34d;font-weight:bold;font-size:12px;white-space:nowrap}
+#mapWrap.bnew #bioNew{display:block;animation:bioIn 3.6s ease-out both}#mapWrap.bnew{box-shadow:0 0 0 2px #ffd34d99;transition:box-shadow .4s}
+@keyframes bioIn{0%{opacity:0;transform:translateY(-4px)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 #err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;line-height:1.8}
 
 /* ---------- 📱 터치 (body.touch일 때만) ---------- */
@@ -249,6 +252,8 @@ body.touch #guideEl{left:calc(10px + var(--sl))!important;bottom:auto!important;
 body.touch #guideEl.fold{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:5px 9px!important}
 body.touch #guideEl.fold>br,body.touch #guideEl.fold>span:first-child,body.touch #guideEl.fold>span[style*="opacity"],body.touch #guideEl.fold>span[style*="#ffd34d"]{display:none}
 body.touch #guideEl.fold::before{content:"📌 "}body.touch #guideEl.fold>button{margin:0 0 0 6px!important}body.touch #guideEl.fold>b{font-size:12.5px!important;display:inline-block;max-width:140px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}body.touch #guideEl.fold{max-width:300px!important}body.touch #guideEl>button{padding:4px 9px!important;font-size:11.5px}
+#wxTint,#wxFlash{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:4}
+#wxTint{background:radial-gradient(ellipse at 50% 0%,#ffb347 0%,#ff7b22 55%,#ffd34d 100%);transition:opacity 1.5s}#wxFlash{background:#fff;z-index:6}
 #rad{position:absolute;inset:0;pointer-events:none;z-index:3;display:none}#rad.on{display:block}
 .rdi{position:absolute;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;pointer-events:auto;background:rgba(16,30,44,.95);border:2px solid #f2b84b;color:#fff;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;box-shadow:0 3px 12px #000a;animation:radPop .16s ease-out;touch-action:none;overflow:visible}
 .rdi:hover:not(:disabled){background:rgba(16,30,44,.95)}.rdi:active{background:rgba(242,184,75,.85)}
@@ -312,11 +317,12 @@ body.touch #mgTitle{grid-column:2;grid-row:1;margin:0}body.touch #mgHint{grid-co
     <div id="dhud"></div>
     <div id="hint"></div>
     <div id="toast"></div>
+    <div id="wxTint"></div><div id="wxFlash"></div>
     <div id="guideEl" style="display:none;position:absolute;left:12px;bottom:16px;max-width:310px;background:rgba(20,26,40,.84);color:#fff;padding:9px 12px;border-radius:10px;font-size:13px;line-height:1.5;z-index:12;pointer-events:none;border:1px solid #f2b84b88"></div>
     <div id="edgeEl" style="display:none;position:absolute;transform:translate(-50%,-50%);background:rgba(20,26,40,.85);color:#ffd34d;padding:4px 10px;border-radius:14px;font-size:14px;font-weight:bold;z-index:13;pointer-events:none;white-space:nowrap"><span id="edgeArrowA" style="display:inline-block">➤</span> <span id="edgeArrowL"></span></div>
     <div id="tipEl" style="display:none;position:absolute;left:50%;bottom:92px;transform:translateX(-50%);width:max-content;max-width:min(480px,90%);background:#fff6d8;color:#3a2a10;padding:10px 16px;border-radius:12px;font-size:14px;line-height:1.5;z-index:25;box-shadow:0 4px 14px #0006;cursor:pointer"></div>
     <div id="pauseEl" style="display:none;position:absolute;inset:0;background:rgba(10,14,24,.55);color:#fff;font-size:40px;font-weight:bold;align-items:center;justify-content:center;flex-direction:column;z-index:30;cursor:pointer">⏸ 일시정지<div style="font-size:16px;font-weight:normal;margin-top:10px;opacity:.85">P 키나 화면을 누르면 다시 시작해</div></div>
-    <div id="mapWrap"><canvas id="minimap" width="220" height="160"></canvas><small id="mapInfo">M: 지도 크게/작게</small></div>
+    <div id="mapWrap"><canvas id="minimap" width="220" height="160"></canvas><small id="mapInfo">M: 지도 크게/작게</small><small id="bioNew"></small></div>
     <div id="creator">
       <h2>표류자 만들기</h2>
       <div class="help">드래그하면 카메라를 돌려 볼 수 있어.</div>
@@ -664,6 +670,7 @@ function makeObj(o,x,y){
     const ex=new THREE.Group();const bar=M(bx(.1,.34,.1),'#ff5a8a',{basic:true});bar.position.y=.22;ex.add(bar);const dot=M(bx(.1,.1,.1),'#ff5a8a',{basic:true});ex.add(dot);ex.position.y=1;g.add(ex);
     upd=t=>{ex.position.y=1+Math.sin(t/220)*.1;ex.rotation.y=t/500;g.children[0].rotation.z=Math.sin(t/90)*.08}}
   if(o.type==='sosrock'){g.rotation.y=0;sosMesh(g)}
+  if(o.type==='wxobj')upd=wxMesh(g,o);if(o.type===O.FIRE&&o.bolt)wxStump(g);
   world.add(g); const ent={o,g,upd};
   if(o.fresh){delete o.fresh;ent.rise=0;g.scale.set(1,.01,1)}
   return ent;
@@ -959,6 +966,9 @@ function stat(k,n=1,max=false){
   const s=G.today.s;s[k]=max?Math.max(s[k]||0,n):(s[k]||0)+n;
   for(const q of G.quests){if(q.done||q.k!==k)continue;q.have=max?Math.max(q.have,n):q.have+n;if(q.have>=q.need)completeQuest(q)}
 }
+// 던전 미션은 3일차부터 · 공격력 3 이상 무기가 있을 때만 (동굴은 불빛도 필요)
+const dunReady=()=>dayOf()>=3&&(G.tools.spear||weapon().atk>=3);
+const Q_EASY=['wood','stone','leaf','berry','crab','clam','cook','eatDish','clean','fish'];
 const QUEST_POOL=[
   {k:'wood',t:n=>`나무 ${n}개 모으기`,n:[6,10],r:{meal:1}},
   {k:'stone',t:n=>`돌 ${n}개 모으기`,n:[4,8],r:{bottle:1}},
@@ -970,11 +980,11 @@ const QUEST_POOL=[
   {k:'boar',t:()=>'멧돼지 사냥하기',n:[1,1],c:()=>G.tools.spear,r:{mood:10,xp:'hunt'}},
   {k:'cook',t:n=>`모닥불 요리 ${n}번 하기`,n:[2,3],c:()=>hasObj(O.FIRE),r:{xp:'cook'}},
   {k:'dish',t:()=>'특별 요리 하나 만들기',n:[1,1],c:()=>G.skills.cook.lv>=2&&hasObj(O.FIRE),r:{mood:12}},
-  {k:'eatDish',t:()=>'익힌 음식 먹기',n:[1,1],r:{mood:6}},
-  {k:'clean',t:n=>`깨끗한 물 ${n}병 확보하기`,n:[1,2],r:{mood:6}},
-  {k:'wreckDepth',max:true,t:n=>`난파선 ${n}층까지 내려가기`,n:[2,3],r:{meal:1,treasure:.3}},
-  {k:'caveDepth',max:true,t:n=>`동굴 ${n}층까지 내려가기`,n:[2,3],r:{torch:6,treasure:.3}},
-  {k:'monster',t:n=>`던전 몬스터 ${n}마리 쓰러뜨리기`,n:[2,4],r:{xp:'hunt',meal:1}},
+  {k:'eatDish',t:()=>'익힌 음식 먹기',n:[1,1],c:()=>hasObj(O.FIRE)||G.inv.meal>0,r:{mood:6}},
+  {k:'clean',t:n=>`깨끗한 물 ${n}병 확보하기`,n:[1,2],c:()=>hasObj(O.FIRE)||hasObj(O.COLLECT),r:{mood:6}},
+  {k:'wreckDepth',max:true,t:n=>n<2?'난파선에 들어가 보기 (1층)':`난파선 ${n}층까지 내려가기`,n:()=>G.flags.wreckRuns?[2,3]:[1,1],c:dunReady,r:{meal:1,treasure:.3}},
+  {k:'caveDepth',max:true,t:n=>n<2?'동굴에 들어가 보기 (1층)':`동굴 ${n}층까지 내려가기`,n:()=>G.flags.caveRuns?[2,3]:[1,1],c:()=>dunReady()&&(G.torch>0||G.tools.lantern),r:{torch:6,treasure:.3}},
+  {k:'monster',t:n=>`던전 몬스터 ${n}마리 쓰러뜨리기`,n:()=>(G.flags.wreckRuns||G.flags.caveRuns)?[2,4]:[1,2],c:dunReady,r:{xp:'hunt',meal:1}},
   {k:'plant',t:n=>`텃밭에 씨앗 ${n}번 심기`,n:[1,2],c:()=>hasObj(O.FARM),r:{mood:8}},
   {k:'harvest',t:()=>'작물 수확하기',n:[1,1],c:()=>hasObj(O.FARM),r:{meal:1,xp:'gather'}},
   {k:'water',t:()=>'텃밭에 물 주기',n:[1,1],c:()=>hasObj(O.FARM),r:{bottle:1}},
@@ -989,8 +999,8 @@ function genQuests(){
   const qs=[],rr=(a,b)=>a+Math.floor(rng()*(b-a+1));
   const cid=CRAFT_Q.find(id=>{const r=RECIPES.find(r=>r.id===id);return r.place?!hasObj(r.place().type):r.ok()});
   if(cid){const r=RECIPES.find(r=>r.id===cid);qs.push({k:'craft:'+cid,text:`${r.name} 만들기`,need:1,have:0,r:{mood:8,meal:1},done:false})}
-  const pool=QUEST_POOL.filter(q=>!q.c||q.c());
-  while(qs.length<3&&pool.length){const q=pool.splice(Math.floor(rng()*pool.length),1)[0];const n=rr(q.n[0],q.n[1]);
+  let pool=QUEST_POOL.filter(q=>!q.c||q.c());if(dayOf()<=2)pool=pool.filter(q=>Q_EASY.includes(q.k));
+  while(qs.length<3&&pool.length){const q=pool.splice(Math.floor(rng()*pool.length),1)[0];const nn=typeof q.n==='function'?q.n():q.n,n=rr(nn[0],nn[1]);
     qs.push({k:q.k,max:!!q.max,text:q.t(n),need:n,have:0,r:q.r,done:false})}
   return qs;
 }
@@ -1439,7 +1449,7 @@ const lineCan=k=>{if(lineTier(k)<0){const r=lineBase(k);return !!r&&has(rc(r))}c
 function lineCards(keys){
   return Object.entries(LINES).filter(([k])=>keys.includes(k)).map(([k,L])=>{const ti=lineTier(k),nx=lineNext(k),cur=ti>=0?L.tiers[ti].name:'아직 없음',can=lineCan(k),br=ti<0?lineBase(k):null;
     return `<div class="ctile line ${can?'can':''}" data-line="${k}">${!nx?'<span class="badge" style="background:#b8922a">MAX</span>':can?`<span class="badge">${ti<0?'만들기 가능':'강화 가능'}</span>`:''}<div class="lemo">${L.emo}</div><div class="cn">${L.name}</div><div class="cc">${cur}</div><div class="ldots">${L.tiers.map((t,i)=>`<i class="${i<=ti?'on':''} ${i===L.tiers.length-1?'top':''}"></i>`).join('')}</div><div class="cd">${!nx?`📜 「${L.title}」`:br?`만들기: ${costText(rc(br))}`:`⬆ 다음: ${nx.name}`}</div></div>`}).join('')
-    +(G.titles&&Object.keys(G.titles).length?`<div class="ltitles">📜 장인의 기록: ${Object.keys(G.titles).map(k=>'「'+LINES[k].title+'」').join(' ')}</div>`:'');
+    +(G.titles&&Object.keys(G.titles).length?`<div class="ltitles">📜 장인의 기록: ${Object.keys(G.titles).filter(k=>LINES[k]).map(k=>'「'+LINES[k].title+'」').join(' ')}</div>`:'');
 }
 const RECIPES=[
   {id:'axe',grp:'hand',name:'돌도끼',cost:{wood:3,stone:2},desc:'채집량 2배 · 공격력 2 (베기)',ok:()=>!G.tools.axe,make:()=>{G.tools.axe=true},h:.25},
@@ -2088,12 +2098,14 @@ function updateWorld(t,dt,moving){
     if(e.o.type!==O.TREE&&e.o.type!==O.PALM){e.g.visible=true;return}const k=((p.x-cx)*sx+(p.z-cz)*sz)/sl;
     let hide=false;if(k>-.05&&k<.97){const dx=cx+sx*k-p.x,dz=cz+sz*k-p.z;hide=dx*dx+dz*dz<.85}
     e.g.visible=!hide});
-  {const b=G.bio?.[Math.floor(G.py)]?.[Math.floor(G.px)];if(b!==undefined&&b!==6){if(!G.bioSeen[b]&&G.started){G.bioSeen[b]=1;showCard('levelup',`${BIO[b]} 발견!`,'새로운 지역에 들어섰다');log(`🗺 새 지역 발견: ${BIO[b]}`)}const mi=document.getElementById('mapInfo');const tx=`📍 ${BIO[b]} · M: 지도`;if(mi.textContent!==tx)mi.textContent=tx}}
+  {const b=G.bio?.[Math.floor(G.py)]?.[Math.floor(G.px)];if(b!==undefined&&b!==6){if(!G.bioSeen[b]&&G.started){G.bioSeen[b]=1;bioNew(BIO[b]);log(`🗺 새 지역 발견: ${BIO[b]}`)}const mi=document.getElementById('mapInfo');const tx=`📍 ${BIO[b]} · M: 지도`;if(mi.textContent!==tx)mi.textContent=tx}}
   world.getObjectByName('water').position.y=Math.sin(t/1400)*.03;
   rain.visible=G.storm>0;
   if(rain.visible){const p=rain.geometry.attributes.position.array;for(let i=0;i<p.length;i+=3){p[i+1]-=dt*14;if(p[i+1]<-1){p[i+1]=9;p[i]=Math.random()*16-8;p[i+2]=Math.random()*16-8}}
     rain.geometry.attributes.position.needsUpdate=true;rain.position.set(G.px,gy,G.py)}
 }
+let bioNewT=0;
+function bioNew(name){const w=document.getElementById('mapWrap');document.getElementById('bioNew').textContent='🆕 '+name;w.classList.remove('bnew');void w.offsetWidth;w.classList.add('bnew');clearTimeout(bioNewT);bioNewT=setTimeout(()=>w.classList.remove('bnew'),3600)}
 function updateCamera(dt){
   const creator=G.modal==='creator';
   const dist=creator?1.8:cam.dist,pitch=creator?.18:cam.pitch,yaw=creator?G.heading-.35:cam.yaw;
@@ -3807,6 +3819,7 @@ const SND=(()=>{
     chirp:(t,d)=>{osc('sine',2200,t,.07,.18,d,3000);osc('sine',2400,t+.1,.09,.18,d,3400)},
     evolve:(t,d)=>{const sc=[0,2,4,7,9];for(let i=0;i<14;i++)osc('sine',mtof(72+sc[i%5]+12*Math.floor(i/5)),t+i*.045,.3,.14,d);[84,88,91].forEach(m=>INST.box(m,t+.7,.14,d));sparkle(t+.7,d,10,.05)},
     whoosh:(t,d)=>nz(t,.45,.4,d,'bandpass',300,2000,.8,.2),
+    thunder:(t,d)=>{nz(t,.12,.7,d,'highpass',1800);nz(t+.05,1.6,.6,d,'lowpass',420,60,.7,.05);osc('sine',70,t+.05,1.2,.35,d,32)},gust:(t,d)=>nz(t,1.1,.28,d,'bandpass',420,1300,.6,.5),twinkle:(t,d)=>sparkle(t,d,7,.07),star:(t,d,o)=>{const k=Math.pow(2,(o.n||0)*2/12);osc('sine',523.25*k,t,.6,.22,d);osc('triangle',1046.5*k,t,.3,.06,d)},
     stairs:(t,d)=>{for(let i=0;i<3;i++){osc('sine',200-i*30,t+i*.18,.08,.35,d,90);nz(t+i*.18,.04,.15,d,'lowpass',700)}},
     craft:(t,d)=>{FX.clank(t,d);FX.clank(t+.14,d);osc('sine',500,t+.3,.1,.3,d,1400);osc('triangle',1046,t+.38,.35,.17,d)},
     build:(t,d)=>{for(let i=0;i<3;i++)FX.knock(t+i*.16,d);FX.tada(t+.55,d)},
@@ -4647,6 +4660,286 @@ function cutEndCard(c,w,h,now){const E=ENDINGS[CUT.id]||{t:''};
   else{const t=CUT.t;c.fillStyle='rgba(0,0,0,.82)';c.fillRect(0,0,w,h);const L=CUT.credits,y0=h+20-t*55;
     L.forEach((l,i)=>{const y=y0+i*42;if(y<-30||y>h+30)return;const a=Math.min(1,Math.min(y,h-y)/80);c.globalAlpha=Math.max(0,a);cutTxt(c,l,w/2,y,i===0?40:i===2?32:24,i<3?'#ffd34d':'#fff',4,i<3?'900':'700')});c.globalAlpha=1;
     if(y0+L.length*42<-20)cutEnd()}}
+
+/* ---------- 🌦 날씨 6종 · 🪵 숯 · 📖 주현의 날씨 수첩 ---------- */
+NAMES.charcoal='숯';O.WX='wxobj';OBJ_R.wxobj=.22;
+ICONS.charcoal=c=>{_e(c,-14,12,22,13,'#2a2a2e');_e(c,14,8,19,12,'#3a3a40');_e(c,0,-8,18,11,'#1e1e22');_c(c,-10,8,3.5,'#ff7b22');_c(c,12,3,3,'#ffb347');_c(c,2,-10,2.5,'#ff7b22')};
+ICONS.filter=c=>{_r(c,-6,-40,12,12,'#c9a66b',3);_r(c,-14,-30,28,56,'#8fd8f5',9);_r(c,-14,-2,28,12,'#2a2a2e');_r(c,-14,10,28,16,'#cfeeff',6);_spark(c,26,-26,7)};
+const WXK={
+  thunder:{e:'⚡',n:'천둥번개',d:'폭풍 속 벼락. 맞은 나무는 한동안 타오른다.',hint:'폭풍이 몰아칠 때 섬에 있어 보자.'},
+  rainbow:{e:'🌈',n:'무지개',d:'낮에 폭풍이 그치면 뜬다. 끝자락엔 뭔가 있다.',hint:'낮에 폭풍이 그치기를 기다려 보자.'},
+  wind:{e:'🌬',n:'강풍',d:'코코넛이 떨어지고 표류물이 밀려온다.',hint:'바람이 세게 부는 날을 기다려 보자.'},
+  heat:{e:'🥵',n:'폭염',d:'한낮엔 그늘로. 갈증이 빨리 닳는다.',hint:'유난히 더운 한낮을 기다려 보자.'},
+  tide:{e:'🌊',n:'큰 썰물',d:'갯벌이 드러나 조개·문어를 줍는다.',hint:'바닷물이 멀리 물러나는 날을 기다려 보자.'},
+  meteor:{e:'☄',n:'유성우',d:'별똥별이 쏟아지는 밤.',hint:'큰 썰물이 온 날 밤, 하늘을 보자.'}};
+const WX_ORDER=Object.keys(WXK);
+for(const k of WX_ORDER){const e=['e:wx_'+k,'event',WXK[k].e,WXK[k].n,WXK[k].d];CODEX.push(e);CODEX_MAP[e[0]]=e}
+const WX_PAGE={
+  thunder:['벼락 맞은 나무 밑동, 그을린 깡통 안에서 종이 한 장이 나왔다.','폭풍이 오면 나는 벼락을 센다. 번쩍이고 나서 쿵 소리가 날 때까지 숫자를 세면 얼마나 먼지 알 수 있다.\n벼락 맞은 나무는 한동안 저 혼자 탄다. 비에 내 불이 꺼진 밤, 그 나무 곁에서 몸을 녹이고 생선을 구웠다. 다 타고 남은 숯은 오래가는 땔감이 된다.\n바위 언덕엔 올라가지 말 것. 벼락은 높은 곳을 좋아한다.','요령: 벼락 맞은 나무 곁은 따뜻하고 요리도 돼. 다 타면 숯이 남아. 폭풍 땐 바위 고원을 피하자.'],
+  rainbow:['무지개가 내려앉은 쪽, 돌 틈에 유리병이 끼워져 있었다.','폭풍이 낮에 그치면 이 섬엔 꼭 무지개가 선다.\n통신실에선 날씨를 숫자로만 받아 적었는데, 여기선 눈으로 본다. 우습게도 나는 무지개 끝까지 걸어가 봤다. 파도가 밀어 올린 물건들이 딱 그 자리에 쌓여 있었다.\n미신이 아니다. 폭풍이 지나간 물길이 그쪽으로 난다.','요령: 무지개가 떠 있는 동안 지도의 무지개 표시로 가면 보물이 있어.'],
+  wind:['바람에 굴러온 코코넛 껍데기 속에 돌돌 말린 종이가 들어 있었다.','바람이 센 날은 일을 덜 해도 된다. 야자나무가 알아서 열매를 떨어뜨리고, 바다는 나뭇조각을 해변에 부려 놓는다.\n대신 불이 문제다. 장작이 평소의 곱절로 탄다. 숯을 넣어 두면 바람에도 불씨가 버틴다.\n바람이 어느 쪽에서 부는지 적어 둔다. 이 섬의 바람은 생각보다 규칙적이다.','요령: 강풍 땐 야자나무 밑과 해변을 돌아보자. 모닥불엔 숯을 넣어 두면 안 꺼져.'],
+  heat:['나무 그늘 아래, 납작한 돌 밑에 접힌 종이가 눌려 있었다.','한낮 볕이 유난히 독한 날이 있다. 그런 날 나는 일하지 않는다. 그늘에 앉아 무전기 부품을 닦는다.\n볕 아래선 물이 두 배로 든다. 나무 밑이나 지붕 아래에 있으면 괜찮다.\n적어 두자. 폭염 다음 날엔 대개 바람이 분다.','요령: 폭염엔 나무·은신처 그늘에 있으면 갈증이 덜 닳아. 다음 날은 강풍이 오기 쉬워.'],
+  tide:['물 빠진 갯벌 한가운데, 따개비 붙은 병이 반쯤 묻혀 있었다.','오늘 바다가 멀리 물러났다. 평소엔 허리까지 차던 곳을 걸어서 지났다. 조개와 문어가 미처 못 따라가고 남아 있었다.\n처음엔 그저 운 좋은 날인 줄 알았다. 세 번째에야 알았다. 큰 썰물이 온 날 밤에는 별이 떨어진다.\n바다와 하늘이 같이 움직인다. 이 섬에선.','요령: 썰물 땐 얕은 바다에서 조개·문어를 주울 수 있어. 그날 밤엔 유성우가 와.'],
+  meteor:['별똥별이 떨어진 자리 옆, 모래에 꽂힌 병에서 종이가 나왔다.','별이 비처럼 쏟아졌다. 해성호 동료들이 봤다면 다들 갑판에 드러누웠을 것이다.\n떨어진 자리에 가 보면 모래가 반짝인다. 손에 쥐면 금방 스며들듯 사라지는데, 그러고 나면 이상하게 기운이 난다.\n유성우가 지나갈 때마다 달력에 표시한다. 간격이 조금씩 줄고 있다. 무언가 다가오고 있다.','요령: 별똥별이 떨어진 자리(지도의 노란 별)에서 별모래를 주우면 기분과 경험치가 올라.']};
+const WX_FC={none:'맑고 평온할 것 같다 ☀',wind:'바람이 세게 불 것 같다 🌬',heat:'한낮에 몹시 더울 것 같다 🥵',tide:'바닷물이 크게 빠질 것 같다 🌊',meteor:'밤에 별이 쏟아질 것 같다 ☄'};
+const WX_LBL={char:'숯 더미 — 줍기',coco:'떨어진 코코넛 — 줍기',octo:'갯벌 문어 — 잡기',pot:'🌈 무지개 끝의 꾸러미 — 열기',dust:'☄ 별모래 — 줍기'};
+const wxIs=k=>!!(G&&G.wx&&G.wx.cur&&G.wx.cur.k===k);
+const wxCount=()=>WX_ORDER.filter(k=>G.wx.pages[k]).length;
+function wxInit(){const w=G.wx=G.wx||{};w.pages=w.pages||{};w.newPages=w.newPages||[];for(const k in NAMES)G.inv[k]??=0;
+  for(let i=0;i<w.newPages.length;i++)if(!G.queue.includes('wxPage'))G.queue.push('wxPage');return w}
+newGame=(f=>function(){const r=f.apply(this,arguments);wxInit();return r})(newGame);
+continueGame=(f=>function(){const r=f.apply(this,arguments);wxInit();return r})(continueGame);
+
+/* 수첩 */
+function wxPage(k){const w=G.wx;if(w.pages[k])return;w.pages[k]=dayOf();w.newPages.push(k);G.queue.push('wxPage')}
+SCN.wxPage=()=>{const w=G.wx,k=w.newPages.shift()||WX_ORDER.find(x=>w.pages[x])||'wind',P=WX_PAGE[k],K=WXK[k],n=wxCount();
+  showCard('clue','📖 날씨 수첩 발견!',`${K.e} ${K.n} (${n}/6)`,'e:wx_'+k);log(`📖 주현의 날씨 수첩: ${K.e} ${K.n} (${n}/6)`);
+  if(n>=6&&!w.done){w.done=1;G.queue.push('wxLast')}
+  return{title:`📖 주현의 날씨 수첩 — ${K.e} ${K.n}`,text:`${P[0]}\n\n「${P[1]}」\n\n${P[2]}\n\n(${n}/6장 · 모을수록 아침 일기의 날씨 예감이 잘 맞아)`,choices:[{t:'수첩에 끼워 둔다'}]}};
+SCN.wxLast=()=>{G.flags.wxMaster=1;mood(15);lvFX();showCard('levelup','🏅 「바람을 읽는 사람」','날씨 수첩 6장 완성! 이제 날씨 예감이 항상 맞아 · 기분 +15');log('🏅 주현의 날씨 수첩을 모두 모았다! 「바람을 읽는 사람」');
+  return{title:'📖 마지막 장 — 섬의 규칙',text:'여섯 장을 나란히 놓자, 뒷면에 이어 쓴 글이 한 장으로 맞춰졌다.\n\n「여섯 가지를 다 적고 나서야 그림이 보였다.\n폭염이 바람을 부르고, 폭풍 뒤에 무지개가 서고, 바다가 물러나면 별이 진다. 따로 노는 날씨가 하나도 없다.\n그리고 그 박자가 조금씩 빨라지다가 한꺼번에 겹치는 밤이 온다. 별 셋이 나란히 뜨고, 바다가 가장 멀리 물러나는 밤.\n나는 그 밤을 맞히려고 매일 하늘을 적었다. 이 수첩을 다 모은 당신이라면 이제 하늘만 봐도 내일을 알 것이다.\n— 주현」',choices:[{t:'하늘을 올려다본다'}]}};
+{const o=SCN.jhbook;SCN.jhbook=()=>{const s=o(),w=G.wx,n=wxCount();
+  s.html+=`<div class="jh"><h3>🌦 주현의 날씨 수첩 ${n}/6${G.flags.wxMaster?' · 🏅 바람을 읽는 사람':''}</h3>${WX_ORDER.map(k=>w.pages[k]?`<div class="jhc">✅ ${WXK[k].e} ${WXK[k].n} <span style="opacity:.6">(${w.pages[k]}일차)</span></div><div class="jhp">${WX_PAGE[k][1]}\n\n${WX_PAGE[k][2]}</div>`:`<div class="jhc">⬜ ???</div><div class="jhh">힌트: ${WXK[k].hint}</div>`).join('')}</div>`;return s}}
+{const e=UI_STEPS.find(s=>s[0]==='jh');if(e){const c=e[1];e[1]=()=>c()||(G.wx&&wxCount()>0)}}
+{const o=SCN.diary;SCN.diary=()=>{const s=o(),w=G.wx;if(w&&w.fc&&w.fc.d===dayOf())s.text+=`\n\n🌦 오늘의 날씨 예감: ${WX_FC[w.fc.k]}${G.flags.wxMaster?'':` (날씨 수첩 ${wxCount()}/6 — 가끔 틀려)`}`;return s}}
+
+/* 하루 계획 · 예보 */
+function wxPlan(){const w=G.wx,d=dayOf();w.fc=null;if(d<2){w.plan=null;return}
+  const pool=[['none',5],['wind',w.last==='heat'?6:2],['heat',2],['tide',2]].map(([k,wt])=>[k,k!=='none'&&!w.pages[k]?wt*2:wt]);
+  let q=rng()*pool.reduce((s,p)=>s+p[1],0),k='none';for(const p of pool){q-=p[1];if(q<=0){k=p[0];break}}
+  const day0=Math.floor(G.time/24)*24;
+  w.plan=k==='none'?null:{k,at:day0+{wind:8+rng()*7,heat:11,tide:8+rng()*5}[k]};w.last=k;
+  const n=wxCount();if(n>0){let f=k;if(rng()>Math.min(1,.4+.1*n)){const o=['none','wind','heat','tide'].filter(x=>x!==k);f=o[Math.floor(rng()*o.length)]}w.fc={d,k:f}}}
+onDawn=(f=>function(){const r=f.apply(this,arguments);if(!G.wx)return r;
+  forEachObj((o,x,y)=>{if((o.type===O.SHELL&&o.tide)||(o.type===O.WX&&(o.kind==='octo'||o.kind==='pot')))G.obj[y][x]=null});
+  wxPlan();return r})(onDawn);
+
+/* 시작 · 끝 */
+function wxFree(r0,r1,ok){const c=[];const cx=Math.floor(G.px),cy=Math.floor(G.py);
+  for(let dy=-r1;dy<=r1;dy++)for(let dx=-r1;dx<=r1;dx++){const x=cx+dx,y=cy+dy,d=Math.hypot(dx,dy);if(d<r0||d>r1||!inb(x,y)||G.obj[y][x]||!ok(G.ter[y][x],x,y))continue;c.push([x,y])}return c}
+const wxPickOf=c=>c.splice(Math.floor(rng()*c.length),1)[0];
+function wxStart(k){const w=G.wx,K=WXK[k];w.cur={k,until:G.time+{wind:4,heat:5,tide:4,meteor:3.5,rainbow:3}[k],t:0,n:0,dir:rng()*Math.PI*2};
+  if(k==='wind'){wxWindDrop(4);sfx('gust')}
+  if(k==='tide'){const c=wxFree(2,15,(t,x,y)=>t===T.SHALLOW&&[[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0],[0,2],[0,-2]].some(([a,b])=>isLand(G.ter[y+b]?.[x+a])));
+    for(let i=0;i<9&&c.length;i++){const [x,y]=wxPickOf(c);G.obj[y][x]={type:O.SHELL,tide:1}}
+    for(let i=0;i<2&&c.length;i++){const [x,y]=wxPickOf(c);G.obj[y][x]={type:O.WX,kind:'octo'}}
+    spawnAnimal('crab');spawnAnimal('crab');sfx('splash')}
+  if(k==='meteor'){mood(10);sfx('twinkle')}
+  if(k==='rainbow'){mood(6);sfx('rare');const c=wxFree(8,16,t=>isLand(t)&&t!==T.REEF);if(c.length){const [x,y]=wxPickOf(c);G.obj[y][x]={type:O.WX,kind:'pot'};w.cur.px=x;w.cur.py=y}}
+  const tip={wind:'야자나무 밑에 코코넛이 떨어지고 해변에 표류물이 밀려와. 모닥불은 빨리 닳아!',heat:'그늘(나무·은신처)에 있으면 괜찮아. 볕 아래선 갈증이 빨리 닳아!',tide:'바닷물이 빠졌어! 얕은 바다에서 조개·문어를 주워 보자',meteor:'별똥별이 떨어진 자리를 찾아가 보자 (지도의 노란 별)',rainbow:w.cur.px!=null?`무지개 끝이 ${dirText(w.cur.px+.5-G.px,w.cur.py+.5-G.py)}쪽에 내려앉았어 (지도의 무지개 표시)`:'기분이 좋아진다'}[k];
+  log(`${K.e} ${K.n}! ${tip}`);toast(`${K.e} ${K.n}! ${tip}`);wxPage(k);mapDirty=true;updateUI()}
+function wxEnd(){const w=G.wx,k=w.cur.k;w.cur=null;
+  if(k==='tide'){forEachObj((o,x,y)=>{if((o.type===O.SHELL&&o.tide)||(o.type===O.WX&&o.kind==='octo'))G.obj[y][x]=null});log('🌊 바닷물이 다시 차올랐다.');
+    if(!D&&hourOf()<20)w.plan={k:'meteor',at:Math.floor(G.time/24)*24+20.5}}
+  else if(k==='rainbow'){forEachObj((o,x,y)=>{if(o.type===O.WX&&o.kind==='pot')G.obj[y][x]=null});log('🌈 무지개가 옅어지더니 사라졌다.')}
+  else log({wind:'🌬 바람이 잦아들었다.',heat:'🥵 더위가 한풀 꺾였다.',meteor:'☄ 별똥별이 그쳤다.'}[k]);
+  mapDirty=true;updateUI()}
+function wxWindDrop(n){const palms=[];const cx=Math.floor(G.px),cy=Math.floor(G.py);
+  for(let dy=-16;dy<=16;dy++)for(let dx=-16;dx<=16;dx++){const x=cx+dx,y=cy+dy;if(inb(x,y)&&G.obj[y][x]&&G.obj[y][x].type===O.PALM)palms.push([x,y])}
+  for(let i=0;i<n&&palms.length;i++){const [px,py]=wxPickOf(palms);const s=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[px+a,py+b]).filter(([x,y])=>inb(x,y)&&!G.obj[y][x]&&isLand(G.ter[y][x])&&Math.hypot(x+.5-G.px,y+.5-G.py)>1);
+    if(s.length){const [x,y]=s[Math.floor(rng()*s.length)];G.obj[y][x]={type:O.WX,kind:'coco'}}}
+  const sand=wxFree(2,16,t=>t===T.SAND);for(let i=0;i<Math.ceil(n/2)&&sand.length;i++){const [x,y]=wxPickOf(sand);G.obj[y][x]={type:O.DRIFT}}}
+function wxShade(){if(D)return true;const cx=Math.floor(G.px),cy=Math.floor(G.py);
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const x=cx+dx,y=cy+dy;if(!inb(x,y))continue;const o=G.obj[y][x];if(o&&[O.TREE,O.PALM,O.SHELTER,O.CABIN,O.HIDEOUT].includes(o.type)&&Math.hypot(x+.5-G.px,y+.5-G.py)<=(o.type===O.CABIN?2.6:1.8))return true}return false}
+function wxBolt(){const w=G.wx;wxFlash();sfx('thunder');
+  if(G.ter[Math.floor(G.py)][Math.floor(G.px)]===T.ROCK&&rng()<.3){hurt(8,'벼락');player.hit=.4;toast('⚡ 벼락이 바로 옆에 떨어졌다! (-8 체력) 바위 언덕에서 내려가자!');log('⚡ 벼락이 바로 옆 바위를 때렸다! (-8 체력)');wxPage('thunder');return}
+  const c=[];const cx=Math.floor(G.px),cy=Math.floor(G.py);
+  for(let dy=-12;dy<=12;dy++)for(let dx=-12;dx<=12;dx++){const x=cx+dx,y=cy+dy,d=Math.hypot(dx,dy);if(d>=3&&d<=12&&inb(x,y)&&G.obj[y][x]&&G.obj[y][x].type===O.TREE)c.push([x,y])}
+  if(!c.length)return;const [x,y]=c[Math.floor(rng()*c.length)];G.obj[y][x]={type:O.FIRE,fuel:4,bolt:1};mapDirty=true;
+  const gy=Math.max(heightAt(x+.5,y+.5),0);wxStreak(x+.5,gy+4.5,y+.5,0,0,0,.25,'#fffbe0',[.09,9,.09]);burst(x+.5,gy+.6,y+.5,'#ffd34d',22,{up:2.4,spread:1.2,life:.9});
+  const m=`⚡ 벼락이 ${dirText(x+.5-G.px,y+.5-G.py)}쪽 나무에 떨어졌다! 나무에 불이 붙었다`;toast(m);log(m+' — 곁에 가면 따뜻하고 요리도 할 수 있다.');wxPage('thunder')}
+
+/* 시간 흐름 */
+function wxStep(d,o){const w=G.wx,quiet=o.sleep||o.vigil,st=G.tools.stove?.6:1;
+  forEachObj((ob,x,y)=>{if(ob.type!==O.FIRE)return;
+    if(ob.fuel>0){ob.lit1=1;if(ob.coal>G.time){if(G.storm>0)ob.fuel+=d*2*st}else if(wxIs('wind')){ob.fuel-=d*st;if(ob.fuel<=0&&!ob.bolt)log('모닥불이 바람에 꺼졌다.')}}
+    if(ob.fuel<=0&&ob.lit1){ob.lit1=0;ob.fuel=0;
+      if(ob.bolt){G.obj[y][x]={type:O.WX,kind:'char',n:2+(rng()<.5?1:0)};mapDirty=true;log('⚡ 벼락 맞은 나무가 다 타고 숯이 남았다.')}
+      else if(rng()<.35)ob.char=(ob.char||0)+1}});
+  if(G.storm>0){if(!w.stormOn){w.stormOn=1;w.thunder=(!w.pages.thunder||rng()<.6)?1:0;w.th=.2+rng()*.4}
+    if(w.thunder&&!D&&!quiet){w.th-=d;if(w.th<=0){w.th=.5+rng()*.7;wxBolt()}}}
+  else if(w.stormOn){w.stormOn=0;const h=hourOf();if(!D&&!w.cur&&h>=7&&h<17)wxStart('rainbow')}
+  if(w.plan&&!w.cur&&G.time>=w.plan.at){const k=w.plan.k;
+    if(D||(G.storm>0&&k!=='wind')){if(G.time>w.plan.at+3)w.plan=null}else{w.plan=null;wxStart(k)}}
+  const c=w.cur;if(!c)return;const t0=c.t;c.t+=d;
+  if(c.k==='heat'&&!quiet&&!wxShade()){G.thirst=clamp(G.thirst-1.4*d);G.mood=clamp(G.mood-.3*d)}
+  if(c.k==='wind'&&!D&&Math.floor(t0)<Math.floor(c.t))wxWindDrop(2);
+  if(c.k==='meteor'&&!D&&c.n<4&&Math.floor(t0/.7)<Math.floor(c.t/.7)){const f=wxFree(5,13,t=>isLand(t));
+    if(f.length){const [x,y]=wxPickOf(f);G.obj[y][x]={type:O.WX,kind:'dust'};c.n++;mapDirty=true;
+      if(!quiet){const gy=Math.max(heightAt(x+.5,y+.5),0);burst(x+.5,gy+.3,y+.5,'#fff6c2',18,{up:2,spread:.8,life:1});sfx('twinkle');toast(`☄ 별똥별이 ${dirText(x+.5-G.px,y+.5-G.py)}쪽에 떨어졌다!`)}}}
+  if(G.time>=c.until)wxEnd()}
+step=(f=>function(d,o){const r=f.apply(this,arguments);if(G&&!G.over&&G.wx)wxStep(d,o||{});return r})(step);
+
+/* 줍기 · 이름표 */
+function wxPick(o,x,y){const I=G.inv;G.obj[y][x]=null;mapDirty=true;sfx('pickup');
+  if(o.kind==='char'){const n=o.n||2;I.charcoal+=n;floatAtPlayer(`숯 +${n}`,'#e0e0e0');log(`숯 ${n}개를 주웠다. (오래가는 땔감 · 숯 정수 · 대장간)`)}
+  else if(o.kind==='coco'){I.coconut++;stat('coconut',1);floatAtPlayer('코코넛 +1','#fff');log('바람에 떨어진 코코넛을 주웠다.')}
+  else if(o.kind==='octo'){I.octo++;discover('i:octo');gainXP('gather',2);floatAtPlayer('문어 +1','#ffb3d9');log('갯벌에 남은 문어를 잡았다!')}
+  else if(o.kind==='dust'){mood(8);const sk=['cook','hunt','gather'][Math.floor(rng()*3)];gainXP(sk,10);const sp=rng()<.3;if(sp)I.sparkle++;
+    burst(G.px,groundY(G.px,G.py)+.6,G.py,'#fff6c2',20,{grav:-1,up:1.2,spread:.5,life:1.2});sfx('rare');floatAtPlayer('✨ 별모래!','#fff6c2');
+    log(`☄ 별모래를 쥐자 손끝으로 스며들었다. (기분 +8 · ${SK_NAME[sk]} 경험치 +10${sp?' · 반짝 열매 +1':''})`)}
+  else if(o.kind==='pot'){const g={scrap:2,rope:1,meal:2};if(rng()<.4)g.silver=1;if(rng()<.3)g.sparkle=1;for(const k in g)I[k]+=g[k];mood(8);
+    G.tmp={title:'🌈 무지개 끝',text:`무지개가 내려앉은 자리에, 폭풍이 밀어 올린 물건들이 쌓여 있다.\n\n(${Object.entries(g).map(([k,v])=>`${NAMES[k]} +${v}`).join(', ')} · 기분 +8)`};G.queue.push('msg')}
+  tick(3/60);updateUI()}
+targetLabel=(f=>function(){const tg=G.target;if(tg&&!tg.animal){const o=G.obj[tg.y]&&G.obj[tg.y][tg.x];
+  if(o&&o.type===O.WX)return WX_LBL[o.kind]||'줍기';
+  if(o&&o.type===O.FIRE&&o.bolt&&o.fuel>0)return '⚡ 벼락 맞은 나무 — 불 쬐기 · 요리하기';
+  if(o&&o.type===O.FIRE&&o.char)return f.apply(this,arguments)+' (재 속에 숯!)'}
+  return f.apply(this,arguments)})(targetLabel);
+doInteract=(f=>function(){const tg=G.target;if(tg&&!tg.animal){const o=G.obj[tg.y][tg.x];
+  if(o&&o.type===O.WX){wxPick(o,tg.x,tg.y);return}
+  if(o&&o.type===O.FIRE&&o.char){G.inv.charcoal+=o.char;floatAtPlayer(`숯 +${o.char}`,'#e0e0e0');log(`모닥불 재 속에서 숯 ${o.char}개를 건졌다.`);o.char=0;sfx('pickup')}}
+  return f.apply(this,arguments)})(doInteract);
+
+/* 🪵 숯 쓰임새: 땔감 · 정수 · 대장간 */
+{const o=SCN.cook;SCN.cook=()=>{const s=o(),f=cookFire;if(f&&!f.hearth&&G.inv.charcoal>0&&f.fuel<30)s.choices.splice(s.choices.length-1,0,{t:`🪵 숯 넣기 (숯 ${G.inv.charcoal}개) — 오래 타고 비바람에도 안 꺼져`,go:()=>{G.inv.charcoal--;f.fuel+=14;f.coal=G.time+14;log('모닥불에 숯을 넣었다. 불이 오래, 든든하게 탄다.');return 'cook'}});return s}}
+RECIPES.push({id:'filter',grp:'hand',name:'💧 숯 정수',cost:{dirty:1,charcoal:1},desc:'흙탕물을 숯에 걸러 깨끗한 물로 · 불 없이도 돼',make:()=>{G.inv.clean++},h:.1});
+startForge=(f=>function(){const r=f.apply(this,arguments);if(MG&&MG.type==='forge'&&G.inv.charcoal>0){G.inv.charcoal--;MG.hs=(MG.hs||1)*.72;MG.msg='🪵 숯을 넣어 불이 오래 뜨겁다! '+MG.msg}return r})(startForge);
+
+/* 보이는 것: 물 높이 · 무지개 · 별똥별 · 바람 · 번개 */
+function wxMesh(g,o){g.rotation.y=hash(g.position.x,g.position.z)*6;
+  if(o.kind==='char'){[[-.1,.05,0,.3],[.1,.05,.08,-.5],[0,.13,-.02,1.1]].forEach(([x,y,z,r])=>{const m=M(bx(.24,.1,.12),'#26262b');m.position.set(x,y,z);m.rotation.y=r;g.add(m)});const e=M(bx(.05,.05,.05),'#ff7b22',{basic:true});e.position.set(.04,.2,0);g.add(e);return null}
+  if(o.kind==='coco'){const m=M(geo('wxcoco',()=>new THREE.SphereGeometry(.13,8,6)),'#6b4a2e');m.position.y=.12;g.add(m);return null}
+  if(o.kind==='octo'){const b=M(geo('wxocto',()=>new THREE.SphereGeometry(.15,8,6)),'#b05a9a');b.position.y=.16;g.add(b);for(let i=0;i<5;i++){const a=i/5*Math.PI*2,l=M(bx(.2,.05,.06),'#9a4a86');l.position.set(Math.cos(a)*.2,.04,Math.sin(a)*.2);l.rotation.y=-a;g.add(l)}return t=>{b.position.y=.16+Math.sin(t/260)*.02}}
+  if(o.kind==='pot'){const a=M(bx(.36,.22,.26),'#b8862a');a.position.y=.13;const l=M(bx(.38,.06,.28),'#ffd34d');l.position.y=.27;const s=M(geo('wxstar',()=>new THREE.OctahedronGeometry(.1,0)),'#fff6c2',{basic:true});s.position.y=.6;g.add(a,l,s);return t=>{s.rotation.y=t/300;s.position.y=.6+Math.sin(t/240)*.06}}
+  const s=M(geo('wxdust',()=>new THREE.OctahedronGeometry(.13,0)),'#fff6c2',{basic:true});s.position.y=.28;const h=M(geo('wxhalo',()=>new THREE.OctahedronGeometry(.22,0)),'#ffd34d',{basic:true,opacity:.35});h.position.y=.28;g.add(s,h);
+  return t=>{s.rotation.y=t/260;h.rotation.y=-t/400;const k=1+Math.sin(t/200)*.2;h.scale.setScalar(k);s.position.y=h.position.y=.28+Math.sin(t/300)*.05}}
+function wxStump(g){const m=M(geo('wxstump',()=>new THREE.CylinderGeometry(.09,.15,.9,6)),'#1e1a18');m.position.set(-.34,.45,-.2);m.rotation.z=.16;g.add(m)}
+const WXS=[],wxGeo={};
+function wxStreak(x,y,z,vx,vy,vz,life,col,sz){const k=sz.join();const m=new THREE.Mesh(wxGeo[k]||(wxGeo[k]=new THREE.BoxGeometry(sz[0],sz[1],sz[2])),new THREE.MeshBasicMaterial({color:col,fog:false,transparent:true}));
+  m.position.set(x,y,z);if(vx||vy||vz)m.lookAt(x+vx,y+vy,z+vz);scene.add(m);WXS.push({m,vx,vy,vz,life,t:0})}
+function wxFlash(){const el=document.getElementById('wxFlash');el.style.transition='none';el.style.opacity=.8;setTimeout(()=>{el.style.transition='opacity .6s';el.style.opacity=0},40)}
+let wxTideK=0,wxSpT=0,wxGustT=0;const WXRB={g:null,key:null};
+function wxVisual(t,dt){
+  wxTideK+=((wxIs('tide')?1:0)-wxTideK)*Math.min(1,dt*.7);const water=world.getObjectByName('water');if(water)water.position.y-=.36*wxTideK;
+  for(let i=WXS.length-1;i>=0;i--){const s=WXS[i];s.t+=dt;s.m.position.x+=s.vx*dt;s.m.position.y+=s.vy*dt;s.m.position.z+=s.vz*dt;s.m.material.opacity=Math.max(0,1-s.t/s.life);if(s.t>=s.life){scene.remove(s.m);s.m.material.dispose();WXS.splice(i,1)}}
+  wxSpT-=dt;
+  if(wxIs('meteor')&&wxSpT<=0&&WXS.length<14){wxSpT=.12+Math.random()*.4;const a=cam.yaw+Math.PI+(Math.random()-.5)*2.2,r=24+Math.random()*18,sd=Math.random()<.5?1:-1;wxStreak(G.px+Math.sin(a)*r,9+Math.random()*13,G.py+Math.cos(a)*r,Math.cos(a)*sd*(10+Math.random()*6),-4-Math.random()*3,-Math.sin(a)*sd*(10+Math.random()*6),1.1,'#fffbe6',[.4,.4,6])}
+  if(wxIs('wind')&&wxSpT<=0&&WXS.length<40){wxSpT=.07;const d=G.wx.cur.dir,cx=Math.cos(d),cz=Math.sin(d),o=(Math.random()-.5)*14;wxStreak(G.px-cx*8-cz*o,.3+Math.random()*2.4,G.py-cz*8+cx*o,cx*8,-.2,cz*8,1.3,Math.random()<.6?'#7fb85a':'#d8c690',[.05,.02,.16]);
+    if((wxGustT-=.07)<=0){wxGustT=5+Math.random()*4;sfx('gust')}}
+  const rb=wxIs('rainbow')&&G.wx.cur.px!=null?G.wx.cur:null;
+  if(WXRB.key!==rb){if(WXRB.g){scene.remove(WXRB.g);WXRB.g=null}WXRB.key=rb;
+    if(rb){const g=new THREE.Group(),R=13,ang=rb.dir;g.userData.t0=performance.now();['#ff5a5a','#ffa94d','#ffe066','#69db7c','#4dabf7','#b197fc'].forEach((c,i)=>{const m=new THREE.Mesh(new THREE.TorusGeometry(R-i*.42,.24,5,40,Math.PI),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.5,fog:false,depthWrite:false}));g.add(m)});
+      g.rotation.y=ang;g.position.set(rb.px+.5-R*Math.cos(ang),0,rb.py+.5+R*Math.sin(ang));scene.add(g);WXRB.g=g}}
+  if(WXRB.g&&rb){const k=Math.min(1,(rb.until-G.time)/.3,(performance.now()-WXRB.g.userData.t0)/1500);WXRB.g.children.forEach(m=>m.material.opacity=.72*Math.max(0,k))}}
+updateWorld=(f=>function(t,dt){const r=f.apply(this,arguments);if(G&&G.wx)wxVisual(t,dt);return r})(updateWorld);
+drawMinimap=(f=>function(){f.apply(this,arguments);if(!G||!G.wx)return;const q=(Math.sin(performance.now()/180)+1)/2;
+  forEachObj((o,x,y)=>{const X=(x+.5)*MS,Y=(y+.5)*MS;
+    if(o.type===O.WX&&o.kind==='pot'){['#ff5a5a','#ffe066','#4dabf7'].forEach((c,i)=>{mctx.strokeStyle=c;mctx.lineWidth=1.6;mctx.beginPath();mctx.arc(X,Y,3+i*2+q*2,0,7);mctx.stroke()})}
+    else if(o.type===O.WX&&o.kind==='dust'){mctx.fillStyle='#ffe27a';mctx.strokeStyle='#3a2a00';mctx.lineWidth=1;mctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?2:4.5+q;mctx.lineTo(X+Math.cos(a)*r,Y+Math.sin(a)*r)}mctx.closePath();mctx.fill();mctx.stroke()}
+    else if(o.type===O.FIRE&&o.bolt&&o.fuel>0){mctx.fillStyle='#ff8a2a';mctx.beginPath();mctx.arc(X,Y,2.5+q*1.5,0,7);mctx.fill()}})})(drawMinimap);
+
+/* 상태바 표시 */
+{const hb=document.getElementById('hudBot'),b=document.createElement('span');b.id='wxChip';b.className='chip';b.style.cssText='color:#bfe8ff;font-weight:bold;display:none';hb&&hb.appendChild(b);const tint=document.getElementById('wxTint');
+  updateUI=(f=>function(){const r=f.apply(this,arguments);if(!G||!G.wx)return r;const c=G.wx.cur;let s='';
+    if(G.storm>0&&G.wx.thunder)s='⚡ 천둥번개';
+    if(c)s+=(s?' · ':'')+`${WXK[c.k].e} ${WXK[c.k].n}`+(c.k==='heat'?(wxShade()?' (그늘 ✓)':' (그늘로!)'):'');
+    b.style.display=s&&G.started?'':'none';if(b.textContent!==s)b.textContent=s;
+    tint.style.opacity=c&&c.k==='heat'&&!D&&G.started?(wxShade()?.05:.13):0;return r})(updateUI)}
+const WXDBG={start:wxStart,end:()=>G.wx.cur&&wxEnd(),bolt:wxBolt,plan:wxPlan,page:wxPage};
+
+/* ---------- 🌌 밤하늘 보기 (별자리 잇기 · 별똥별 소원) ---------- */
+const SKY_C=[
+  {id:'gull',e:'🕊',n:'갈매기자리',p:[[.04,.5],[.27,.22],[.5,.52],[.73,.22],[.96,.5]],m:'날개를 편 갈매기. 저 녀석이 뜨는 밤엔 바람이 순하다.'},
+  {id:'turtle',e:'🐢',n:'거북자리',p:[[.1,.56],[.3,.26],[.6,.24],[.84,.5],[.6,.78],[.3,.76]],m:'등딱지만 보이는 느긋한 거북. 서두르지 말라는 뜻 같다.'},
+  {id:'hook',e:'🪝',n:'낚싯바늘자리',p:[[.55,.05],[.55,.5],[.55,.9],[.3,.8],[.16,.56]],m:'하늘에 드리운 낚싯바늘. 저걸로 뭘 낚으려는 걸까.'},
+  {id:'light',e:'🗼',n:'등대자리',p:[[.3,.95],[.42,.38],[.5,.06],[.58,.38],[.7,.95]],m:'꼭대기 별이 제일 밝다. 길 잃은 배를 부르는 것처럼.'},
+  {id:'shell',e:'🐚',n:'조개자리',p:[[.06,.42],[.28,.14],[.5,.06],[.72,.14],[.94,.42],[.5,.92]],m:'부채처럼 펼친 조개. 해성호 주방장이 좋아하던 모양이다.'},
+  {id:'raft',e:'⛵',n:'뗏목자리',p:[[.5,.06],[.14,.62],[.9,.62],[.76,.92],[.28,.92]],m:'돛 하나 달린 작은 배. 언젠가 나도 저걸 타고 나간다.'},
+  {id:'fish',e:'🐟',n:'물고기자리',p:[[.06,.28],[.27,.5],[.56,.26],[.94,.5],[.56,.74],[.06,.72]],m:'꼬리가 교차하는 물고기. 오늘 저녁거리가 생각난다.'},
+  {id:'crab',e:'🦀',n:'게자리',p:[[.06,.16],[.24,.5],[.5,.66],[.76,.5],[.94,.16]],m:'집게를 번쩍 든 게. 옆으로 걷는 별도 있을까.'},
+  {id:'fire',e:'🔥',n:'모닥불자리',p:[[.28,.92],[.18,.56],[.4,.64],[.5,.08],[.6,.62],[.82,.54],[.72,.92]],m:'하늘에도 불을 피운 이가 있다. 덕분에 덜 외롭다.'},
+  {id:'radio',e:'📻',n:'무전기자리',p:[[.18,.92],[.18,.46],[.7,.46],[.7,.92],[.92,.06]],m:'안테나를 세운 무전기. 누가 듣고 있기를.'},
+  {id:'bottle',e:'🍾',n:'유리병자리',p:[[.42,.05],[.42,.3],[.24,.5],[.24,.94],[.76,.94],[.76,.5],[.58,.3]],m:'편지를 담아 띄운 병. 내 것도 저기 어디쯤 떠 있을까.'},
+  {id:'compass',e:'🧭',n:'나침반자리',p:[[.5,.04],[.8,.5],[.5,.96],[.2,.5],[.5,.5]],m:'가운데 별이 가리키는 곳이 북쪽이다. 아마도.'}];
+function skyInit(){const s=G.sky=G.sky||{};s.found=s.found||{};return s}
+newGame=(f=>function(){const r=f.apply(this,arguments);skyInit();return r})(newGame);
+continueGame=(f=>function(){const r=f.apply(this,arguments);skyInit();return r})(continueGame);
+const skyCount=()=>SKY_C.filter(c=>G.sky.found[c.id]).length;
+const skyNight=()=>{const h=hourOf();return h>=19||h<5};
+const skyDay=()=>dayOf()-(hourOf()<6?1:0);
+function skyToday(){const nt=G.sky.night;if(nt&&nt.d===skyDay()){const c=SKY_C.find(c=>c.id===nt.id);if(c)return c}const c=skyPick();G.sky.night={d:skyDay(),id:c.id};return c}
+function skyPick(){const r=mulberry32((G.seed^(skyDay()*40503))>>>0),st=Math.floor(r()*SKY_C.length);
+  for(let i=0;i<SKY_C.length;i++){const c=SKY_C[(st+i)%SKY_C.length];if(!G.sky.found[c.id])return c}return SKY_C[st]}
+function skyLuck(k){const l=G.sky&&G.sky.luck;return !!(l&&l.k===k&&l.n>0&&G.time>=l.from&&G.time<l.to)}
+function startSky(){skyInit();const r=mulberry32((G.seed^(skyDay()*7919))>>>0),c=skyToday();
+  const ox=150+r()*170,oy=34+r()*46,W_=230,H_=150;
+  MG={type:'sky',t:0,phase:'look',c,isNew:!G.sky.found[c.id],pts:c.p.map(([x,y])=>[ox+x*W_,oy+y*H_]),idx:0,done:false,doneT:0,wish:0,met:[],parts:[],nextMet:3+Math.random()*4,skip:0,
+    bg:Array.from({length:130},()=>[r()*560,r()*235,.4+r()*1.3,r()*6]),band:r()*.5-.25,three:G.story&&G.story.ch>=3&&G.story.starsDay&&dayOf()>=G.story.starsDay,
+    msg:'🌌 밤하늘이 쏟아질 듯하다. 빛나는 별을 순서대로 눌러 별자리를 이어 봐. (그만 보고 싶으면 언제든 나가도 돼)'};
+  openMini(`🌌 밤하늘 — ${skyDay()}일차의 별`);mgQuitEl.textContent='그만 보기';sfx('twinkle')}
+function skyHit(x,y){const m=MG;if(!m||m.type!=='sky')return;
+  for(const q of m.met)if(!q.hit&&Math.hypot(q.x-x,q.y-y)<56){skyWish(q);return}
+  if(m.done)return;const [sx,sy]=m.pts[m.idx];if(Math.hypot(sx-x,sy-y)<36)skyLink()}
+function skyLink(){const m=MG;if(m.done)return;const [x,y]=m.pts[m.idx];sfx('star',{n:m.idx,gap:0});for(let i=0;i<8;i++){const a=Math.random()*7,v=30+Math.random()*60;m.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.7,col:'#fff6c2'})}
+  m.idx++;if(m.idx>=m.pts.length){m.done=true;m.doneT=m.t;sfx('tada',{delay:.25});
+    if(m.isNew){G.sky.found[m.c.id]=dayOf();const n=skyCount();log(`✨ 별자리 「${m.c.n}」을 찾았다! (${n}/${SKY_C.length})`);
+      if(n>=SKY_C.length&&!G.flags.skyMaster){G.flags.skyMaster=1;mood(15);setTimeout(()=>{showCard('levelup','🏅 「별을 세는 사람」',`별자리 ${SKY_C.length}개를 모두 찾았다! · 기분 +15`);log('🏅 섬의 별자리를 모두 찾았다! 「별을 세는 사람」')},2600)}}
+    m.msg=`${m.c.e} ${m.c.n}! — 주현의 메모: "${m.c.m}"`}
+  else m.msg=`✨ 좋아! 다음 별을 이어 봐 (${m.idx}/${m.pts.length})`}
+function skyWish(q){const m=MG;q.hit=1;m.wish++;sfx('twinkle',{gap:0});sfx('rare',{delay:.1});for(let i=0;i<26;i++){const a=Math.random()*7,v=40+Math.random()*120;m.parts.push({x:q.x,y:q.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,col:i%2?'#fff':'#ffd34d'})}
+  if(!m.luck&&!(G.sky.luck&&G.time<G.sky.luck.to&&G.sky.luck.n>0)){const from=(Math.floor((G.time-6)/24)+1)*24+6,k=Math.random()<.5?'gather':'fish';m.luck=G.sky.luck={k,from,to:from+18,n:k==='gather'?6:3};
+    m.msg=`🌠 소원을 빌었다! 내일은 ${k==='gather'?'뭘 주워도 하나씩 더 나올 것 같은':'낚시가 술술 풀릴 것 같은'} 예감이 든다.`}
+  else m.msg='🌠 또 하나! 소원을 속으로 한 번 더 빌었다. (기분 +3)'}
+XMG.sky={
+  press(cancel){const m=MG;if(cancel){this.finish();return}if(performance.now()-m.skip<350)return;
+    const q=m.met.find(q=>!q.hit);if(q)skyWish(q);else skyLink()},
+  finish(){const m=MG,gain=Math.min(12,Math.floor(m.t/8)*2)+(m.done?(m.isNew?8:3):0)+m.wish*3,dt=Math.min(.75,.15+m.t/120);
+    xmgClose();mood(gain);tick(dt);G.stam=100;
+    log(`🌌 밤하늘을 올려다봤다.${m.done?` ${m.c.n}를 이었다.`:''}${m.wish?` 별똥별에 소원을 ${m.wish}번 빌었다.`:''} (기분 +${gain})`);
+    if(m.done&&m.isNew)showCard('star',`${m.c.e} ${m.c.n} 발견!`,`별자리 ${skyCount()}/${SKY_C.length} · 기분 +${gain}`);else if(gain>0)floatAtPlayer(`😊 기분 +${gain}`,'#c8d0ff');
+    updateUI()},
+  update(dt){const m=MG,rain=wxIs('meteor');
+    if((m.nextMet-=dt)<=0){m.nextMet=rain?.7+Math.random()*1.4:6+Math.random()*7;const l=Math.random()<.5,y=20+Math.random()*120;
+      m.met.push({x:l?-20:580,y,vx:(l?1:-1)*(190+Math.random()*90),vy:40+Math.random()*50,life:2.6,t:0,hit:0})}
+    for(const q of m.met){q.t+=dt;if(!q.hit){q.x+=q.vx*dt;q.y+=q.vy*dt}}m.met=m.met.filter(q=>q.t<q.life&&q.x>-60&&q.x<620&&(!q.hit||q.t<q.life));
+    for(const q of m.met)if(q.hit&&!q.ht)q.ht=q.t;m.met=m.met.filter(q=>!q.hit||q.t-q.ht<.5);
+    for(const p of m.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96;p.life-=dt}m.parts=m.parts.filter(p=>p.life>0)},
+  render(c,w,h,now){const m=MG,t=m.t;
+    const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#050818');g.addColorStop(.6,'#0e1638');g.addColorStop(1,'#1c2450');c.fillStyle=g;c.fillRect(0,0,w,h);
+    c.save();c.translate(w/2,120);c.rotate(m.band);const mw=c.createLinearGradient(0,-60,0,60);mw.addColorStop(0,'rgba(140,150,220,0)');mw.addColorStop(.5,'rgba(150,160,230,.16)');mw.addColorStop(1,'rgba(140,150,220,0)');c.fillStyle=mw;c.fillRect(-400,-60,800,120);c.restore();
+    for(const [x,y,r,ph] of m.bg){c.globalAlpha=.45+.45*Math.sin(now/600+ph);_c(c,x,y,r,'#fff')}c.globalAlpha=1;
+    if(m.three)for(let i=0;i<3;i++){const x=400+i*38,y=44+i*6;_glow(c,x,y,22+Math.sin(now/300+i)*4,'rgba(255,240,170,.75)');_spark(c,x,y,9)}
+    // 별자리
+    c.lineCap='round';c.strokeStyle='rgba(255,246,194,.85)';c.lineWidth=2;c.beginPath();for(let i=0;i<m.idx;i++){const [x,y]=m.pts[i];i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
+    if(m.done){const k=Math.min(1,(t-m.doneT)/.8);c.globalAlpha=.25*k;c.lineWidth=9;c.strokeStyle='#ffd34d';c.beginPath();m.pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();c.globalAlpha=1}
+    m.pts.forEach(([x,y],i)=>{const on=i<m.idx,next=i===m.idx&&!m.done;
+      if(next){const k=(now/500)%1;c.strokeStyle=`rgba(255,211,77,${1-k})`;c.lineWidth=2;c.beginPath();c.arc(x,y,8+k*18,0,7);c.stroke();_glow(c,x,y,26,'rgba(255,230,140,.7)')}
+      else _glow(c,x,y,on?18:12,on?'rgba(255,246,194,.6)':'rgba(200,210,255,.35)');
+      _spark(c,x,y,next?8:on?7:5,on||next?'#fff6c2':'#dfe6ff')});
+    // 별똥별
+    for(const q of m.met){const a=q.hit?Math.max(0,1-(q.t-q.ht)/.5):Math.min(1,q.t*4),l=Math.hypot(q.vx,q.vy),ux=q.vx/l,uy=q.vy/l;c.globalAlpha=a;
+      const tg=c.createLinearGradient(q.x,q.y,q.x-ux*70,q.y-uy*70);tg.addColorStop(0,'rgba(255,255,255,.95)');tg.addColorStop(1,'rgba(255,255,255,0)');c.strokeStyle=tg;c.lineWidth=3;c.beginPath();c.moveTo(q.x,q.y);c.lineTo(q.x-ux*70,q.y-uy*70);c.stroke();
+      _glow(c,q.x,q.y,16,'rgba(255,250,220,.9)');_c(c,q.x,q.y,3,'#fff')}c.globalAlpha=1;
+    for(const p of m.parts){c.globalAlpha=Math.max(0,Math.min(1,p.life*1.6));_c(c,p.x,p.y,2,p.col)}c.globalAlpha=1;
+    // 땅 · 모닥불 · 누워 있는 나
+    _p(c,[[0,h],[0,262],[90,250],[200,258],[330,246],[470,256],[560,244],[560,h]],'#070b14');
+    for(const [px,s] of[[40,1],[505,1.25]]){_l(c,[[px,258],[px+5*s,232],[px+3*s,212]],'#070b14',4*s);for(let i=0;i<5;i++){const a=-Math.PI/2+(i-2)*.6;_l(c,[[px+3*s,212],[px+3*s+Math.cos(a)*22*s,212+Math.sin(a)*14*s+8*s]],'#070b14',4*s)}}
+    _glow(c,150,262,70+Math.sin(now/130)*5,'rgba(255,140,50,.4)');const fh=14+Math.sin(now/90)*3;_p(c,[[142,264],[150,264-fh],[158,264]],'#ff7b22');_p(c,[[146,264],[150,264-fh*.6],[154,264]],'#ffd34d');
+    _r(c,196,258,34,7,LOOK.shirt,3);_c(c,236,260,6,LOOK.skin);_r(c,176,259,22,5,LOOK.pants,2);
+    if(G.pet){c.save();c.translate(262,262);c.scale(.22,.22);try{petIcon(c,G.pet.sp,petForm(G.pet))}catch(e){}c.restore()}
+    c.textAlign='center';c.textBaseline='middle';
+    if(m.done){const k=Math.min(1,(t-m.doneT)/.5);c.globalAlpha=k;ckTxt(c,`${m.c.e} ${m.c.n}`,w/2,22,22,'#ffd34d');if(m.isNew)ckTxt(c,'✨ 새 별자리!',w/2,46,13,'#fff');c.globalAlpha=1}
+    c.font='bold 12px sans-serif';c.textAlign='right';c.fillStyle='rgba(255,255,255,.75)';c.fillText(`✨ 별자리 ${skyCount()}/${SKY_C.length}${m.wish?` · 🌠 소원 ${m.wish}`:''}`,w-10,h-12)}};
+mgcv.addEventListener('pointerdown',e=>{if(!MG||MG.type!=='sky')return;const r=mgcv.getBoundingClientRect();MG.skip=performance.now();skyHit((e.clientX-r.left)/r.width*560,(e.clientY-r.top)/r.height*300)});
+/* 들어가는 곳: 모닥불 · 은신처 · 통나무집 */
+function skyChoice(back){return {t:`🌌 밤하늘 보기 — 별자리 잇기 · 별똥별에 소원 빌기 (별자리 ${skyCount()}/${SKY_C.length})`,go:()=>{
+  if(G.storm>0)return result('흐린 하늘','비구름이 하늘을 덮어서 별이 하나도 보이지 않는다.\n폭풍이 지나가면 다시 올려다보자.',null,back);
+  if(G.anom.fog>0)return result('안개 낀 하늘','짙은 안개 때문에 별이 보이지 않는다.',null,back);
+  startSky()}}}
+{const o=SCN.cook;SCN.cook=()=>{const s=o();if(skyNight()&&cookFire&&!cookFire.hearth)s.choices.splice(s.choices.length-1,0,skyChoice('cook'));return s}}
+{const o=SCN.restMenu;SCN.restMenu=()=>{const s=o();if(skyNight())s.choices.splice(s.choices.length-1,0,skyChoice('restMenu'));return s}}
+{const o=SCN.jhbook;SCN.jhbook=()=>{const s=o(),n=skyCount();
+  s.html+=`<div class="jh"><h3>✨ 섬의 별자리 ${n}/${SKY_C.length}${G.flags.skyMaster?' · 🏅 별을 세는 사람':''}</h3>${n?SKY_C.filter(c=>G.sky.found[c.id]).map(c=>`<div class="jhc">${c.e} ${c.n} <span style="opacity:.6">(${G.sky.found[c.id]}일차)</span></div><div class="jhh" style="color:#6a5a3a">"${c.m}"</div>`).join(''):'<div class="jhh">밤에 모닥불이나 은신처에서 🌌 밤하늘 보기를 해 보자.</div>'}</div>`;return s}}
+{const e=UI_STEPS.find(s=>s[0]==='jh');if(e){const c=e[1];e[1]=()=>c()||(G.sky&&skyCount()>0)}}
+/* 소원: 다음 날의 작은 행운 */
+onDawn=(f=>function(){const r=f.apply(this,arguments);const l=G.sky&&G.sky.luck;if(l&&l.n>0&&G.time>=l.from&&G.time<l.to){const m=l.k==='gather'?'🌠 어젯밤 소원 덕분일까? 오늘은 뭘 주워도 하나씩 더 나올 것 같다.':'🌠 어젯밤 소원 덕분일까? 오늘은 낚시가 술술 풀릴 것 같다.';log(m);setTimeout(()=>toast(m),1800)}return r})(onDawn);
+interact=(f=>function(){const b={...G.inv},t0=G.time;const r=f.apply(this,arguments);
+  if(G.time!==t0&&skyLuck('gather')){const k=['wood','stone','leaf','berry','coconut','clam'].find(k=>G.inv[k]>(b[k]||0));if(k){G.inv[k]++;stat(k,1);G.sky.luck.n--;floatAtPlayer(`🌠 소원의 행운! ${NAMES[k]} +1`,'#fff6c2',2);sfx('pickup',{delay:.2})}}
+  return r})(interact);
+startFishing=(f=>function(){const r=f.apply(this,arguments);if(MG&&MG.type==='fish'&&skyLuck('fish')){MG.w*=1.3;G.sky.luck.n--;MG.msg='🌠 소원의 행운! 오늘은 손이 가볍다. '+MG.msg}return r})(startFishing);
+/* 밤에 불가에 처음 앉으면 한 번 알려 주기 */
+updateUI=(f=>function(){const r=f.apply(this,arguments);if(G&&G.started&&!G.over&&!G.modal&&!D&&G.flags&&!G.flags.skyTip&&skyNight()&&G.storm<=0&&nearWarm()){G.flags.skyTip=1;const m='🌌 밤엔 모닥불·은신처에서 밤하늘을 볼 수 있어. 별자리도 찾고 별똥별에 소원도 빌어 봐!';toast(m);log(m)}return r})(updateUI);
 
 /* ---------- 📱 모바일 · 터치 조작 ---------- */
 const TC=(()=>{
