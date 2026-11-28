@@ -860,7 +860,7 @@ function drawAnimals(dt){
     else if(a.kind==='snake')m.legs.forEach((l,i)=>l.position.x=Math.sin(a.phase+i*.9)*.06);
     else if(a.kind==='lizard'||a.kind==='turtle')m.legs.forEach((l,i)=>l.rotation.y=(i%2?s:-s)*.5);
     else m.legs.forEach((l,i)=>l.rotation.x=(i%3===0?s:-s)*.6);
-    const base=ANIMAL_SCALE[a.kind]||1;
+    const base=(ANIMAL_SCALE[a.kind]||1)*(a.sc||1);
     if(a.flash>0){a.flash-=dt;g.scale.setScalar(base*(1+a.flash*.8))}else g.scale.setScalar(base);
   }
 }
@@ -2434,8 +2434,8 @@ const PETS={
   turtle:{nm:'거북',emo:'🐢',forms:['아기 거북','모래 거북','바위등 거북','산호 거북'],fav:['clam','berry'],def:'느릿이'},
 };
 const PET_ABIL={
-  gull:['아직 아기. 곁에 있으면 마음이 놓인다.','매일 아침 물고기를 물어온다 · 던전에서 빛 밖의 몬스터를 알려준다','⚡ 던전에서 가까운 몬스터를 쪼아 공격한다 (+ 성장 능력)','🌙 매일 물고기 2마리와 가끔 귀한 재료 (+ 성장 능력)'],
-  monkey:['아직 아기. 곁에 있으면 마음이 놓인다.','매일 아침 열매와 코코넛을 따온다','🥊 던전에서 몬스터를 때려 기절시킨다 (+ 성장 능력)','🥥 과일 2배 · 던전 상자에서 하나 더 꺼낸다'],
+  gull:['아직 아기. 곁에 있으면 마음이 놓인다.','매일 아침 물고기를 물어온다 · 던전에서 빛 밖의 몬스터를 알려준다','⚡ 던전에서 내가 때린 몬스터를 같이 쪼아 공격한다 (+ 성장 능력)','🌙 매일 물고기 2마리와 가끔 귀한 재료 (+ 성장 능력)'],
+  monkey:['아직 아기. 곁에 있으면 마음이 놓인다.','매일 아침 열매와 코코넛을 따온다','🥊 던전에서 내가 때린 몬스터를 같이 때려 기절시킨다 (+ 성장 능력)','🥥 과일 2배 · 던전 상자에서 하나 더 꺼낸다'],
   turtle:['아직 아기. 곁에 있으면 마음이 놓인다.','매일 아침 조개를 캐온다 · 던전 함정을 미리 보여준다','🪨 던전에서 내가 받는 피해 30% 감소 (+ 성장 능력)','🪸 조개 3개와 가끔 수정 (+ 성장 능력)'],
 };
 const petForm=p=>p.stage<2?p.stage:(p.branch==='A'?2:3);
@@ -2791,7 +2791,7 @@ function populate(){
     if(p)D.mons.push(mkMon(type,p[0]+.5,p[1]+.5))}
   if(f===5)D.mons.push(mkMon(kind==='wreck'?'ratking':'queen',far.cx+.5,far.cy+.5));
 }
-const mkMon=(type,x,y)=>({type,x,y,hp:MON[type].hp,cd:0,flash:0,dir:Math.random()*6.28,face:0,t:0,phase:0,idle:false});
+let mkMon=(type,x,y)=>({type,x,y,hp:MON[type].hp,cd:0,flash:0,dir:Math.random()*6.28,face:0,t:0,phase:0,idle:false});
 function fade(fn){fadeEl.style.opacity=1;setTimeout(()=>{fn();fadeEl.style.opacity=0},360)}
 function enterDungeon(kind){
   G.dunToday[kind]++;discover('p:'+kind);G.flags[kind+'Runs']=(G.flags[kind+'Runs']||0)+1;
@@ -2893,7 +2893,7 @@ function calcDmg(m,wp){let mult=(MON_WEAK[m.type]||{})[wp.type]||1;if(wp.id==='h
 function hitMon(m,wp,src){
   const M_=MON[m.type],{dmg,mult}=calcDmg(m,wp);
   if(dmg<=0){dText('튕겨났다!',m.x,m.y-.6,'#ff6b6b');if(!D.warned){D.warned=1;toast(`Lv${M_.lv} ${M_.name}에겐 ${wp.name}(으)로는 안 통해! F로 무기를 바꾸거나 더 강한 무기를 만들자`)}return}
-  m.hp-=dmg;m.flash=.2;const d=Math.hypot(m.x-(src?src.x:D.p.x),m.y-(src?src.y:D.p.y))||1,kx=m.x+(m.x-(src?src.x:D.p.x))/d*.35,ky=m.y+(m.y-(src?src.y:D.p.y))/d*.35;if(canStand2(kx,ky,.25,!!M_.water))(m.x=kx,m.y=ky);
+  m.hp-=dmg;m.flash=.2;m.tag=1;const d=Math.hypot(m.x-(src?src.x:D.p.x),m.y-(src?src.y:D.p.y))||1,kx=m.x+(m.x-(src?src.x:D.p.x))/d*.35,ky=m.y+(m.y-(src?src.y:D.p.y))/d*.35;if(canStand2(kx,ky,.25,!!M_.water))(m.x=kx,m.y=ky);
   dText(`-${dmg}`,m.x,m.y-.6,mult>1?'#ff9a3d':'#ffd34d');if(mult>1)dText('약점!',m.x,m.y-1.1,'#ff9a3d');dBurst(m.x,m.y,mult>1?'#ffb36a':'#ffffff',mult>1?10:6);
   if(wp.id==='club'&&m.hp>0&&Math.random()<.25){m.stun=1.4;dText('기절! 💫',m.x,m.y-1.5,'#c8f7c5')}
   if(m.hp<=0)killMon(m);
@@ -2950,8 +2950,8 @@ function dunUpdate(dt,now){
     for(const m of D.mons){if(m.hp>0&&Math.hypot(m.x-s.x,m.y-s.y)<.45){hitMon(m,weapon(),s);hit=true;break}}
     if(hit||s.d>5||tileAt(s.x,s.y)===0){if(!hit)dBurst(s.x,s.y,'#8d8a80',4);D.shots.splice(i,1)}}
   if(G.pet){const pf=petForm(G.pet);D.pp=D.pp||{x:p.x,y:p.y};const tx=p.x-p.face[0]*.8,ty=p.y-p.face[1]*.8;D.pp.x+=(tx-D.pp.x)*Math.min(1,dt*5);D.pp.y+=(ty-D.pp.y)*Math.min(1,dt*5);
-    if((pf===2&&G.pet.sp!=='turtle')||pk('fight')){D.petCD=(D.petCD||0)-dt;if(D.petCD<=0){const tgt=D.mons.filter(m=>m.hp>0&&Math.hypot(m.x-p.x,m.y-p.y)<3).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
-      if(tgt){D.petCD=2.5;tgt.hp-=3+pk('fight');tgt.flash=.2;if(G.pet.sp==='monkey')tgt.stun=1;dText(`${G.pet.name}의 공격! -${3+pk('fight')}`,tgt.x,tgt.y-.9,'#ffb3d9');dBurst(tgt.x,tgt.y,'#ffb3d9',8);if(tgt.hp<=0)killMon(tgt)}}}}
+    if((pf===2&&G.pet.sp!=='turtle')||pk('fight')){D.petCD=(D.petCD||0)-dt;if(D.petCD<=0){const tgt=D.mons.filter(m=>m.hp>0&&m.tag&&Math.hypot(m.x-p.x,m.y-p.y)<3).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+      if(tgt){const _pd=1+pk('fight')+Math.floor((G.pet.lv||1)/4);D.petCD=3.2;tgt.hp-=_pd;tgt.flash=.2;if(G.pet.sp==='monkey')tgt.stun=1;dText(`${G.pet.name}의 공격! -${_pd}`,tgt.x,tgt.y-.9,'#ffb3d9');dBurst(tgt.x,tgt.y,'#ffb3d9',8);if(tgt.hp<=0)killMon(tgt)}}}}
   for(const m of D.mons){
     if(m.hp<=0)continue;const M_=MON[m.type];m.cd-=dt;m.flash-=dt;
     if(Math.hypot(p.x-m.x,p.y-m.y)<lightR())discover('c:'+(m.type==='crab'?'dcrab':m.type));
@@ -2962,7 +2962,7 @@ function dunUpdate(dt,now){
     if(d<.62)sp=0;
     if(sp>0){const nx=m.x+Math.cos(dir)*sp*dt,ny=m.y+Math.sin(dir)*sp*dt,sw=!!M_.water;
       if(canStand2(nx,ny,.25,sw)){m.x=nx;m.y=ny}else if(canStand2(nx,m.y,.25,sw))m.x=nx;else if(canStand2(m.x,ny,.25,sw))m.y=ny;else m.dir+=2;m.phase+=dt*10;m.face=dir}
-    if(d<.72&&m.cd<=0){m.cd=1.1;hurt(M_.atk,M_.name+'의 공격');p.hurt=.3;dText(`-${M_.atk}`,p.x,p.y-.8,'#ff6b6b');
+    if(d<.72&&m.cd<=0){m.cd=1.1;{const _d=Math.round(M_.atk*(1+.12*((G.il||1)-1)));hurt(_d,M_.name+'의 공격');p.hurt=.3;dText(`-${_d}`,p.x,p.y-.8,'#ff6b6b')}
       const kx=p.x+dx/(d||1)*.45,ky=p.y+dy/(d||1)*.45;if(canStandP(kx,ky)){p.x=kx;p.y=ky}}
   }
   D.mons=D.mons.filter(m=>m.hp>0);
@@ -3030,11 +3030,11 @@ function dunRender(now){
     c.fillStyle='#ff3d3d';c.beginPath();c.arc(Math.cos(m.face||0)*3-2,-2,1.4,0,6.28);c.arc(Math.cos(m.face||0)*3+2,-2,1.4,0,6.28);c.fill();
     c.restore();
     const {dmg,mult}=calcDmg(m,wp),hits=dmg>0?Math.ceil(m.hp/dmg):99,lc=dmg<=0?'#ff4d4d':hits>4?'#ffb347':'#c8f7c5';
-    const lbl=`Lv${M_.lv} ${M_.name}${dmg<=0?' 💀':mult>1?' 🔥':''}`;
+    const lbl=`Lv${M_.lv+(G.il||1)-1} ${M_.name}${dmg<=0?' 💀':mult>1?' 🔥':''}`;
     c.font=`bold ${M_.boss?12:10}px sans-serif`;c.textAlign='center';c.fillStyle='rgba(0,0,0,.6)';c.fillText(lbl,X+1,Y-14*s+1);c.fillStyle=lc;c.fillText(lbl,X,Y-14*s);
     const wk=Object.keys(MON_WEAK[m.type]||{}).map(t=>WTYPE[t]).join('·');if(wk){c.font='9px sans-serif';c.fillStyle='rgba(0,0,0,.6)';c.fillText(`약점: ${wk}`,X+1,Y-24*s+1);c.fillStyle='#ffcf8a';c.fillText(`약점: ${wk}`,X,Y-24*s)}
     if(m.stun>0){c.font='12px sans-serif';c.fillText('💫',X+12,Y-6)}
-    if(m.hp<M_.hp){c.fillStyle='#300';c.fillRect(X-12,Y-11*s,24,3);c.fillStyle='#e05a5a';c.fillRect(X-12,Y-11*s,24*m.hp/M_.hp,3)}
+    if(m.hp<(m.mhp||M_.hp)){c.fillStyle='#300';c.fillRect(X-12,Y-11*s,24,3);c.fillStyle='#e05a5a';c.fillRect(X-12,Y-11*s,24*m.hp/(m.mhp||M_.hp),3)}
   }
   {const X=p.x*TS-ox,Y=p.y*TS-oy,L=LOOK,bob=Math.abs(Math.sin(p.walk))*2,[fx,fy]=p.face;
     c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(X,Y+10,9,4,0,0,6.28);c.fill();
@@ -3211,7 +3211,7 @@ function mgRender(now){
     c.restore();c.globalAlpha=1;
     if(MG.phase==='charge'){c.setLineDash([6,6]);c.strokeStyle='#ffd34d';c.lineWidth=4;c.beginPath();c.arc(bxp,byp-6,.28*150,0,PI2);c.stroke();c.setLineDash([]);
       c.strokeStyle=MG.stun>0?'#9fd4ff':'#fff';c.lineWidth=5;c.beginPath();c.arc(bxp,byp-6,Math.max(4,r*150),0,PI2);c.stroke()}
-    for(let i=0;i<MG.maxhp;i++)_c(c,420+i*26,30,9,i<MG.hp?'#e05a5a':'#0005');c.fillStyle='#fff';c.font='bold 13px sans-serif';c.textAlign='left';c.fillText(HUNT_MG[MG.kind].name,340,35);
+    {const st_=Math.min(26,130/MG.maxhp),rr_=Math.min(9,st_*.42);for(let i=0;i<MG.maxhp;i++)_c(c,420+i*st_,30,rr_,i<MG.hp?'#e05a5a':'#0005')}c.fillStyle='#fff';c.font='bold 13px sans-serif';c.textAlign='left';c.fillText(HUNT_MG[MG.kind].name,340,35);
     _c(c,40,30,9,'#e05a5a');c.fillText(`${Math.ceil(G.hp)}`,56,35);
     if(MG.phase==='after'||MG.phase==='done'){c.font='bold 30px sans-serif';c.textAlign='center';c.fillStyle=MG.res==='perfect'?'#ffd34d':MG.res==='good'?'#9fd49f':'#ff6b6b';c.fillText(MG.phase==='done'&&MG.escaped?'💨 놓쳤다…':MG.phase==='done'&&MG.hp<=0?`${HUNT_MG[MG.kind].emo} 사냥 성공!`:MG.res==='perfect'?'PERFECT!':MG.res==='good'?'GOOD!':'MISS…',w/2,90)}
   }
@@ -4982,67 +4982,63 @@ function tutNext(){const st=GUIDE[G.guide],el=document.getElementById('tutBan');
   el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(tutBanT);tutBanT=setTimeout(()=>el.classList.remove('on'),2800);sfx('quest');
   let id=TUT_BTN[G.guide];if(id==='tcEat'&&!FOOD_ORDER.some(k=>G.inv[k]>0))id='tcAct';if(id==='tcDrink'&&!WATER_ORDER.some(k=>G.inv[k]>0))id='tcAct';
   const b=document.getElementById(id);if(b){b.classList.remove('tcPulse');void b.offsetWidth;b.classList.add('tcPulse');setTimeout(()=>b.classList.remove('tcPulse'),4400)}}
-/* ---------- 🎰 럭키 777 (미니게임 시작 때 가끔 뜨는 슬롯 · 도전은 선택) ---------- */
-const SLOT_SYM=['7','🍖','⭐','🍀','💧'],SLOT_TYPES=['fish','boar','forge','cflip','cchop','cseq','cmerge'],SLOT_PER=[.11,.15,.19];
-const slotOn=()=>SETTINGS.slot!==false;let SLOT_P=.12,_lkXp=1;
-gainXP=(f=>function(k,n){return f.call(this,k,n*_lkXp)})(gainXP);
-openMini=(f=>function(title){const m=MG;if(m&&!m.slotDone){if(SLOT_TYPES.includes(m.type)&&m.kind!=='shark'&&slotOn()&&Math.random()<SLOT_P)m.slotAsk=1;m.slotDone=1}return f.apply(this,arguments)})(openMini);
-function slotTweak(p,k){ // k>1 쉬워짐 · k<1 어려워짐
-  if(p.type==='fish')p.w*=k;else if(p.type==='boar')p.dur*=k;else if(p.type==='forge')p.hs=(p.hs||1)/k;
-  else if(p.type==='cflip'||p.type==='cseq'){p.pw*=k;p.gw*=k}else if(p.type==='cchop')p.need=Math.max(4,Math.round(p.need/k));else if(p.type==='cmerge')p.dur*=k}
-mgUpdate=(f=>function(dt,now){if(MG&&MG.slotAsk){const p=MG;delete p.slotAsk;const T=document.getElementById('mgTitle');
-    MG={type:'slot',t:0,phase:'ask',pend:p,ptitle:T.textContent,pos:[Math.random()*5,Math.random()*5,Math.random()*5],stop:[-1,-1,-1],cur:0,skip:0,lastTk:-1,parts:[],msg:'🎰 럭키 찬스! 슬롯에 도전할래? 777이면 보상 3배, 꽝이면 작은 손해야.'};
-    T.textContent='🎰 럭키 찬스!';mgQuitEl.textContent='그냥 할래';sfx('rare')}
-  return f.apply(this,arguments)})(mgUpdate);
-closeMini=(f=>function(){const m=MG,r=f.apply(this,arguments);if(m&&m.lucky&&!m.luckDone){m.luckDone=1;setTimeout(()=>lkApply(m),0)}return r})(closeMini);
-function lkApply(m){_lkXp=1;if(!G||G.over)return;const s0=m.luckS0||{},gain=[];for(const k in NAMES){const d=G.inv[k]-(s0[k]||0);if(d>0)gain.push([k,d])}
-  const L=m.lucky;let t='';
-  if(L.jack){if(gain.length){for(const[k,d]of gain){G.inv[k]+=d*2;stat(k,d*2)}t='보상 3배! '+gain.map(([k,d])=>`${NAMES[k]} +${d*3}`).join(', ')}else{G.inv.meal+=2;t='이번엔 얻은 게 없어서 대신 구운 음식 +2'}
-    lvFX();sfx('fanfare');showCard('levelup','🎰 777 잭팟!',t);log('🎰 777 잭팟! '+t)}
-  else{const s=L.tri;if(s===1){G.inv.meal+=2;t='구운 음식 +2'}else if(s===2)t='이번 경험치 2배!';else if(s===3){const k=['silver','crystal','scrap','sparkle'][Math.floor(rng()*4)];G.inv[k]++;t=`${NAMES[k]} +1`}else{G.inv.clean+=2;G.stam=100;t='깨끗한 물 +2 · 기력 가득'}
-    sfx('tada');showCard('levelup',`🎰 ${SLOT_SYM[s]}${SLOT_SYM[s]}${SLOT_SYM[s]} 당첨!`,t);log(`🎰 슬롯 당첨! ${t}`)}
-  updateUI()}
+/* ---------- 🎰 럭키 777 (미니게임을 성공으로 끝낸 뒤 가끔 뜨는 보너스 슬롯 · 도전은 선택) ---------- */
+const SLOT_SYM=['7','🍖','⭐','🍀','💧'],SLOT_TYPES=['fish','boar','forge','cmerge'],SLOT_PER=[.11,.15,.19];
+const slotOn=()=>SETTINGS.slot!==false;let SLOT_P=.14;const LK={gain:[],skill:'hunt',back:null};
+// 버튼을 누른 그 터치·클릭이 뒤따라 미니게임까지 누르지 않게 한 번 삼킨다
+let _mgSkip=0,_mgEat=false;
+mgPress=(f=>function(){if(performance.now()<_mgSkip)return;return f.apply(this,arguments)})(mgPress);
+miniEl.addEventListener('click',e=>{if(_mgEat){_mgEat=false;if(e.target===mgcv)e.stopPropagation()}},true);
+const slotWon=m=>m.type==='fish'?!!m.ok:m.type==='boar'?(m.kind!=='shark'&&m.hp<=0):m.type==='forge'?true:m.type==='cmerge'?m.count>=1:false;
+openMini=(f=>function(title){const m=MG;if(m&&!m.luckS0&&SLOT_TYPES.includes(m.type))m.luckS0={...G.inv};return f.apply(this,arguments)})(openMini);
+closeMini=(f=>function(){const m=MG,r=f.apply(this,arguments);if(m&&m.luckS0&&!m.luckDone){m.luckDone=1;if(slotOn()&&slotWon(m)&&Math.random()<SLOT_P)setTimeout(()=>slotOffer(m),0)}return r})(closeMini);
+function slotOffer(m){if(!G||G.over||MG)return;const gain=[];for(const k in NAMES){const d=G.inv[k]-(m.luckS0[k]||0);if(d>0)gain.push([k,d])}
+  LK.gain=gain;LK.skill=m.type==='cmerge'?'cook':m.type==='forge'?'gather':'hunt';LK.back=null;
+  if(G.modal==='cook'){LK.back='cook';mEl.style.display='none';G.modal=null;startSlot()}
+  else if(G.modal){if(!G.queue.includes('luckySlot'))G.queue.push('luckySlot')}else startSlot()}
+openScene=(f=>function(id){if(id==='luckySlot'){startSlot();return}return f.apply(this,arguments)})(openScene);
+function startSlot(){MG={type:'slot',t:0,phase:'ask',pos:[Math.random()*5,Math.random()*5,Math.random()*5],stop:[-1,-1,-1],cur:0,skip:0,lastTk:-1,parts:[],dt0:0,
+    msg:'🎰 보너스 슬롯 등장! 도전할래? 777이면 방금 얻은 보상이 3배, 꽝이면 기력 -25야.'};
+  openMini('🎰 보너스 슬롯!');mgQuitEl.textContent='그냥 갈래';sfx('rare')}
 XMG.slot={
   sym(i){const m=MG;return m.stop[i]>=0?m.stop[i]:Math.floor(m.pos[i])%5},
-  resume(){const m=MG,p=m.pend;MG=p;document.getElementById('mgTitle').textContent=m.ptitle;mgQuitEl.textContent='그만두기 (Esc)';if(p.diff)p.d0=performance.now();
-    if(p.lucky){p.luckS0={...G.inv};if(p.lucky.tri===2)_lkXp=2}
-    if(m.note)p.msg=m.note+' — '+p.msg},
+  finish(){const b=LK.back;LK.back=null;xmgClose();if(b&&G&&!G.modal&&!G.over)openScene(b)},
   stopOne(){const m=MG;m.stop[m.cur]=Math.floor(m.pos[m.cur])%5;m.cur++;sfx('clank',{gap:0});if(m.cur>=3)this.judge();else m.msg=`${m.cur}개 멈췄다! 다음 칸도 눌러서 멈춰!`},
-  judge(){const m=MG,[a,b,c]=m.stop,p=m.pend;m.phase='done';m.dt0=m.t;mgQuitEl.textContent='계속하기';
-    const burst=(n,col)=>{for(let i=0;i<n;i++){const an=Math.random()*7,v=80+Math.random()*240;m.parts.push({x:280,y:150,vx:Math.cos(an)*v,vy:Math.sin(an)*v-80,life:1.3,col:col||`hsl(${Math.random()*360},90%,65%)`})}};
-    if(a===b&&b===c){if(a===0){m.res='jack';p.lucky={jack:1};mood(10);burst(90);sfx('fanfare');m.msg='🎰 7 7 7 잭팟!!! 이번 미니게임 보상이 3배! (기분 +10)';m.note='🎰 잭팟! 보상 3배'}
-      else{m.res='tri';p.lucky={tri:a};burst(50);sfx('tada');m.msg=`🎉 ${SLOT_SYM[a]}${SLOT_SYM[a]}${SLOT_SYM[a]} 당첨! — ${['','미니게임이 끝나면 구운 음식 +2','이번 미니게임 경험치 2배','미니게임이 끝나면 귀한 재료 +1','미니게임이 끝나면 깨끗한 물 +2 · 기력 가득'][a]}`;m.note='🎉 슬롯 당첨!'}}
-    else if(a===b||b===c||a===c){m.res='pair';slotTweak(p,1.25);burst(16,'#fff6c2');sfx('good');m.msg='👍 두 개가 맞았다! 이번 미니게임이 조금 쉬워진다.';m.note='👍 슬롯 덕에 쉬워졌다'}
-    else{m.res='miss';sfx('boo');if(Math.random()<.5){G.stam=Math.max(0,(G.stam??100)-25);m.msg='💨 꽝! 헛심만 썼다… (기력 -25)';m.note='💨 꽝! 기력 -25'}else{slotTweak(p,.8);m.msg='💨 꽝! 손이 떨려서 이번 미니게임이 조금 어려워진다…';m.note='💨 꽝! 조금 어려워졌다'}}},
+  judge(){const m=MG,[a,b,c]=m.stop,gain=LK.gain||[];m.phase='done';m.dt0=m.t;mgQuitEl.textContent='닫기';
+    const pop=(n,col)=>{for(let i=0;i<n;i++){const an=Math.random()*7,v=80+Math.random()*240;m.parts.push({x:280,y:150,vx:Math.cos(an)*v,vy:Math.sin(an)*v-80,life:1.3,col:col||`hsl(${Math.random()*360},90%,65%)`})}};
+    let t='';
+    if(a===b&&b===c){if(a===0){m.res='jack';mood(10);if(gain.length){for(const[k,d]of gain){G.inv[k]+=d*2;stat(k,d*2)}t='보상 3배! '+gain.map(([k,d])=>`${NAMES[k]} +${d*3}`).join(', ')}else{G.inv.meal+=2;t='얻은 물건이 없어서 대신 구운 음식 +2'}
+        pop(90);sfx('fanfare');lvFX();m.msg=`🎰 7 7 7 잭팟!!! ${t} (기분 +10)`;log('🎰 777 잭팟! '+t)}
+      else{m.res='tri';if(a===1){G.inv.meal+=2;t='구운 음식 +2'}else if(a===2){gainXP(LK.skill,12);t=`${SK_NAME[LK.skill]} 경험치 +12`}else if(a===3){const k=['silver','crystal','scrap','sparkle'][Math.floor(rng()*4)];G.inv[k]++;t=`${NAMES[k]} +1`}else{G.inv.clean+=2;G.stam=100;t='깨끗한 물 +2 · 기력 가득'}
+        pop(50);sfx('tada');m.msg=`🎉 ${SLOT_SYM[a]}${SLOT_SYM[a]}${SLOT_SYM[a]} 당첨! ${t}`;log(`🎰 슬롯 당첨! ${t}`)}}
+    else if(a===b||b===c||a===c){m.res='pair';const g=gain[0];if(g){G.inv[g[0]]++;stat(g[0],1);t=`${NAMES[g[0]]} 하나 더!`}else{G.inv.meal++;t='구운 음식 +1'}pop(16,'#fff6c2');sfx('good');m.msg=`👍 두 개가 맞았다! ${t}`;log(`🎰 슬롯: ${t}`)}
+    else{m.res='miss';G.stam=Math.max(0,(G.stam??100)-25);sfx('boo');m.msg='💨 꽝! 헛심만 썼다… (기력 -25)'}
+    updateUI()},
   press(cancel){const m=MG;if(!cancel&&performance.now()-m.skip<350)return;
-    if(m.phase==='ask'){if(cancel){this.resume();return}m.phase='spin';mgQuitEl.textContent='전부 멈추기';m.msg='🎰 돌아간다! 눌러서 한 칸씩 멈춰!';sfx('whoosh')}
+    if(m.phase==='ask'){if(cancel){this.finish();return}m.phase='spin';mgQuitEl.textContent='전부 멈추기';m.msg='🎰 돌아간다! 눌러서 한 칸씩 멈춰!';sfx('whoosh')}
     else if(m.phase==='spin'){if(cancel)while(MG===m&&m.phase==='spin')this.stopOne();else this.stopOne()}
-    else if(cancel||m.t-m.dt0>.6)this.resume()},
+    else if(cancel||m.t-m.dt0>.6)this.finish()},
   update(dt){const m=MG;if(m.phase==='spin'){for(let i=m.cur;i<3;i++)m.pos[i]+=dt/SLOT_PER[i];const tk=Math.floor(m.pos[m.cur]);if(tk!==m.lastTk){m.lastTk=tk;sfx('tok',{gap:0})}}
     else if(m.phase==='ask'){for(let i=0;i<3;i++)m.pos[i]+=dt*1.2}
-    else if(m.phase==='done'&&m.t-m.dt0>2.2){this.resume();return}
+    else if(m.phase==='done'&&m.t-m.dt0>2.6){this.finish();return}
     for(const q of m.parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=380*dt;q.life-=dt}m.parts=m.parts.filter(q=>q.life>0)},
   render(c,w,h,now){const m=MG;const g=c.createRadialGradient(w/2,h/2,20,w/2,h/2,360);g.addColorStop(0,m.res==='jack'?'#8a6a12':'#4a2a7a');g.addColorStop(1,'#140a26');c.fillStyle=g;c.fillRect(0,0,w,h);
     c.save();c.translate(w/2,h/2);c.rotate(now/2400);for(let i=0;i<12;i++){c.rotate(Math.PI/6);c.fillStyle='rgba(255,230,160,.05)';c.beginPath();c.moveTo(0,0);c.lineTo(-22,-360);c.lineTo(22,-360);c.fill()}c.restore();
-    c.textAlign='center';c.textBaseline='middle';ckTxt(c,'🎰 럭키 찬스!',w/2,30,26,'#ffd34d');
+    c.textAlign='center';c.textBaseline='middle';ckTxt(c,'🎰 보너스 슬롯!',w/2,30,26,'#ffd34d');
     const Y=m.phase==='ask'?112:140;
     for(let i=0;i<3;i++){const x=140+i*140,cur=m.phase==='spin'&&i===m.cur,st=m.stop[i]>=0;
       _r(c,x-52,Y-52,104,104,'#0c0718',14);c.strokeStyle=cur?'#ffd34d':st?'#7fe08a':'#ffffff40';c.lineWidth=cur?5:3;c.beginPath();if(c.roundRect)c.roundRect(x-52,Y-52,104,104,14);else c.rect(x-52,Y-52,104,104);c.stroke();
       if(m.phase==='ask'){c.font='900 56px sans-serif';c.fillStyle='#ffffff55';c.fillText('?',x,Y+2);continue}
       const s=this.sym(i),bob=!st&&m.phase==='spin'?Math.sin(m.pos[i]*Math.PI*2)*6:0;
       if(s===0){c.font='900 72px sans-serif';c.lineWidth=6;c.strokeStyle='#5a0a0a';c.strokeText('7',x,Y+4+bob);c.fillStyle='#ff4a3a';c.fillText('7',x,Y+4+bob)}else{c.font='60px sans-serif';c.fillStyle='#fff';c.fillText(SLOT_SYM[s],x,Y+4+bob)}}
-    if(m.phase==='ask'){c.font='bold 13px sans-serif';c.fillStyle='#fff';c.fillText('7 7 7 = 보상 3배 · 같은 그림 3개 = 보너스 · 2개 = 쉬워짐 · 꽝 = 작은 손해',w/2,188);
-      _r(c,60,214,200,62,'#3aa85a',16);_r(c,300,214,200,62,'#55606c',16);ckTxt(c,'🎰 도전!',160,245,24,'#fff');ckTxt(c,'그냥 할래',400,245,22,'#fff')}
+    if(m.phase==='ask'){c.font='bold 13px sans-serif';c.fillStyle='#fff';c.fillText('7 7 7 = 보상 3배 · 같은 그림 3개 = 보너스 · 2개 = 하나 더 · 꽝 = 기력 -25',w/2,188);
+      _r(c,60,214,200,62,'#3aa85a',16);_r(c,300,214,200,62,'#55606c',16);ckTxt(c,'🎰 도전!',160,245,24,'#fff');ckTxt(c,'그냥 갈래',400,245,22,'#fff')}
     else if(m.phase==='spin')ckTxt(c,'눌러서 멈춰!',w/2,240,24,'#fff');
-    else ckTxt(c,{jack:'🎰 잭팟!! 보상 3배!',tri:'🎉 당첨!',pair:'👍 두 개 맞음 — 쉬워졌다',miss:'💨 꽝…'}[m.res],w/2,240,28,m.res==='miss'?'#c8c8c8':'#ffd34d');
+    else ckTxt(c,{jack:'🎰 잭팟!! 보상 3배!',tri:'🎉 당첨!',pair:'👍 두 개 맞음 — 하나 더!',miss:'💨 꽝… 기력 -25'}[m.res],w/2,240,28,m.res==='miss'?'#c8c8c8':'#ffd34d');
     for(const q of m.parts){c.globalAlpha=Math.max(0,Math.min(1,q.life));_c(c,q.x,q.y,3.5,q.col)}c.globalAlpha=1}};
-// 도전/그냥 버튼을 누른 그 터치·클릭이 뒤따라 미니게임까지 누르지 않게 한 번 삼킨다
-let _mgSkip=0,_mgEat=false;
-mgPress=(f=>function(){if(performance.now()<_mgSkip)return;return f.apply(this,arguments)})(mgPress);
-miniEl.addEventListener('click',e=>{if(_mgEat){_mgEat=false;if(e.target===mgcv)e.stopPropagation()}},true);
 mgcv.addEventListener('pointerdown',e=>{const m=MG;_mgEat=false;if(!m||m.type!=='slot'||m.phase!=='ask')return;const r=mgcv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*560;m.skip=0;XMG.slot.press(x>=280);
-  if(e.pointerType==='mouse')_mgEat=true;else _mgSkip=performance.now()+350});
-{const O_=SCN.settings;SCN.settings=()=>{const s=O_();s.choices.splice(s.choices.length-1,0,{t:`🎰 럭키 찬스(슬롯): ${slotOn()?'켜짐 ✅ (미니게임 때 가끔 등장)':'꺼짐 ⬜'}`,go:()=>{SETTINGS.slot=!slotOn();saveSettings();return 'settings'}});return s}}
+  if(e.pointerType==='mouse')_mgEat=true;else _mgSkip=performance.now()+350;if(MG&&MG.type==='slot')MG.skip=performance.now()});
+{const O_=SCN.settings;SCN.settings=()=>{const s=O_();s.choices.splice(s.choices.length-1,0,{t:`🎰 보너스 슬롯: ${slotOn()?'켜짐 ✅ (미니게임 성공 뒤 가끔 등장)':'꺼짐 ⬜'}`,go:()=>{SETTINGS.slot=!slotOn();saveSettings();return 'settings'}});return s}}
 
 /* ---------- 🧸 펫 인형뽑기 (❗ 수풀에서 집게로 한 마리 데려오기) ---------- */
 function startClaw(){MG={type:'claw',t:0,phase:'aim',tries:3,cx:90,cdir:1,cy:44,held:null,ok:0,got:null,near:null,dt0:0,
@@ -5155,6 +5151,106 @@ startCook=(f=>function(kind,title,special,done){
   const kd=(e,v)=>{const m=MG;if(!m||m.type!=='cmerge')return;const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')m.kdir=v?-1:(m.kdir<0?0:m.kdir);else if(k==='arrowright'||k==='d')m.kdir=v?1:(m.kdir>0?0:m.kdir)};
   addEventListener('keydown',e=>kd(e,1));addEventListener('keyup',e=>kd(e,0))}
 
+/* ---------- 🍳 요리 버프 · 🏝 섬 레벨 · 🐗 동물 레벨과 외형 · 🦷 송곳니 ---------- */
+let FX_PREVIEW=false;
+NAMES.fang='🦷 맹수의 송곳니';
+ICONS.fang=c=>{_r(c,-18,-38,36,12,'#c8a070',5);_p(c,[[-14,-28],[14,-28],[4,36],[-2,36]],'#f2efe6');_p(c,[[-14,-28],[0,-28],[-2,36]],'#fffdf5');_spark(c,26,-10,7)};
+ICONS.fangEdge=c=>{_l(c,[[-30,30],[26,-26]],'#c9cdd2',9);_l(c,[[-30,30],[-18,18]],'#7a5530',11);_p(c,[[6,-36],[24,-30],[16,-8]],'#f2efe6');_spark(c,32,-32,8)};
+
+/* 🍳 요리 버프: 특별 요리를 먹으면 몇 시간 동안 강해진다 */
+const BUFF_DEF={atk:['⚔','공격'],def:['🛡','받는 피해 -20%'],stam:['🫁','기력 소모 절반'],warm:['🧣','추위에 강함']};
+const DISH_BUFF={cfish:{stam:4},bbq:{atk:[1,4]},octoGrill:{atk:[1,3]},stew:{def:4},pstew:{def:4},feast:{atk:[1,5],def:5},goatSteak:{atk:[2,5]},creamSoup:{warm:6,stam:6},seafood:{def:5,stam:5},omelet:{stam:5,warm:5},chefCourse:{atk:[2,6],def:6,stam:6,warm:6}};
+const buffOn=k=>!!(G&&G.buff&&G.buff[k]&&G.buff[k].u>G.time);
+const buffAtk=()=>buffOn('atk')?G.buff.atk.v:0;
+function buffText(k){const b=DISH_BUFF[k];if(!b)return '';return Object.entries(b).map(([t,v])=>t==='atk'?`⚔ 공격 +${v[0]} (${v[1]}시간)`:`${BUFF_DEF[t][0]} ${BUFF_DEF[t][1]} (${v}시간)`).join(' · ')}
+function buffIcons(k){const b=DISH_BUFF[k];return b?Object.keys(b).map(t=>BUFF_DEF[t][0]).join(''):''}
+function buffApply(k){const b=DISH_BUFF[k];if(!b||FX_PREVIEW||!G)return;G.buff=G.buff||{};
+  for(const t in b){const h=t==='atk'?b[t][1]:b[t],cur=G.buff[t],live=cur&&cur.u>G.time;G.buff[t]={u:Math.max(live?cur.u:0,G.time+h),v:t==='atk'?Math.max(live?cur.v:0,b[t][0]):1}}
+  const tx=buffText(k);log(`💪 든든하다! ${tx}`);setTimeout(()=>toast(`💪 ${tx}`),350)}
+for(const k in DISH_BUFF){const u=USE[k];if(u)USE[k]=()=>{u();buffApply(k)}}
+weapon=(f=>function(){const w=f.apply(this,arguments),add=buffAtk()+((G&&G.fangUp)||0);return add?{...w,atk:w.atk+add}:w})(weapon);
+hurt=(f=>function(n,c){if(buffOn('def'))n*=.8;if(MG&&MG.type==='boar'&&MG.kind!=='shark'&&MG.lv>1)n*=1+.15*(MG.lv-1);return f.call(this,n,c)})(hurt);
+move=(f=>function(dt){const s0=G.stam,r=f.apply(this,arguments);if(G.stam<s0&&buffOn('stam'))G.stam+=(s0-G.stam)*.5;return r})(move);
+step=(f=>function(d,o){const w0=G.warm,r=f.apply(this,arguments);if(G&&G.warm<w0&&buffOn('warm'))G.warm+=(w0-G.warm)*.5;return r})(step);
+{const o=SCN.cook;SCN.cook=()=>{const s=o();
+  for(const k in DISH_BUFF){const nm=DISHES[k].name,t=` 💪${buffIcons(k)}`;for(const p of['text','html'])if(s[p])s[p]=s[p].split(nm+' —').join(nm+t+' —')}
+  const note='\n💪 특별 요리를 먹으면 몇 시간 동안 강해져! (⚔ 공격 · 🛡 방어 · 🫁 기력 · 🧣 추위)';
+  if(s.html&&s.html.includes('<details'))s.html=s.html.replace('<details',note+'<details');else if(s.text&&!s.html)s.text+=note;
+  for(const c of s.choices)for(const k in DISH_BUFF)if(c.t.startsWith(DISHES[k].name+' 만들기'))c.t+=` — 💪 ${buffText(k)}`;
+  return s}}
+
+/* 🏝 섬 레벨: 날짜 · 가진 무기 · 사냥 숙련도에 따라 오른다 (새벽에 다시 계산) */
+const WILD={boar:1,goat:1,lizard:1,snake:1,ccrab:1},ELITE={boar:'엄니 멧돼지',goat:'큰뿔 산양',lizard:'늪의 폭군',snake:'독사',ccrab:'철갑 집게'};
+const wildName=a=>a.elite?ELITE[a.kind]:ANIMAL[a.kind].name;
+function islandLvCalc(){const best=Math.max(1,...ownedWeapons().map(k=>WEAPON_DEFS[k].atk+((G.sharp||{})[k]||0)));
+  return Math.max(1,Math.min(10,1+Math.floor((dayOf()-1)/5)+Math.floor((best-1)/2)+Math.floor((G.skills.hunt.lv-1)/3)))}
+function wildRoll(a){const il=G.il||1;a.lv=Math.max(1,il-(rng()<.5?1:0));a.elite=0;if(il>=3&&rng()<.15){a.elite=1;a.lv+=2}}
+function wildRefresh(all){for(const a of G.animals){if(!WILD[a.kind])continue;if(all||(a.lv||1)<(G.il||1)-1){wildRoll(a);const m=AM.get(a);if(m){world.remove(m.g);AM.delete(a)}attachAnimalMesh(a)}}}
+newGame=(f=>function(){const r=f.apply(this,arguments);G.il=1;return r})(newGame);
+continueGame=(f=>function(d){const had=d&&d.il!=null,r=f.apply(this,arguments);if(!had){G.il=islandLvCalc();wildRefresh(true)}return r})(continueGame);
+onDawn=(f=>function(){const r=f.apply(this,arguments);if(!G||G.over)return r;const n=islandLvCalc();
+  if(n>(G.il||1)){G.il=n;wildRefresh(false);const m=`🏝 섬 레벨이 ${n}이 됐다! 동물과 던전 몬스터가 더 강해지고, 사냥 보상도 커진다.`;log(m);setTimeout(()=>{toast(m);showCard('levelup',`🏝 섬 Lv${n}`,'더 센 녀석들이 나타난다 · 보상도 커진다')},2200)}
+  return r})(onDawn);
+
+/* 🐗 동물 레벨별 외형 */
+const _wRed=new THREE.Color('#7a1414');
+function wildTier(a){const L=a.lv||1;return a.elite||L>=9?3:L>=6?2:L>=3?1:0} // 3 = 우두머리급(기운) · 2 = 빛나는 눈·가시 · 1 = 짙은 색·큰 엄니
+function wildLook(a){const m=AM.get(a);if(!m)return;const g=m.g,L=a.lv||1,T=wildTier(a),k=a.kind;
+  a.sc=Math.min(1.45,1+.05*(L-1))+(a.elite?.15:0);if(!T)return;
+  g.traverse(o=>{if(o.isMesh&&o.material&&!o.material.isMeshBasicMaterial){const mt=o.material.clone();mt.color.multiplyScalar(T>=2?.62:.8);if(T>=3)mt.color.lerp(_wRed,.3);o.material=mt}});
+  const add=(mesh,x,y,z,rx=0,rz=0)=>{mesh.position.set(x,y,z);mesh.rotation.x=rx;mesh.rotation.z=rz;g.add(mesh);return mesh};
+  const cone=(r,h,col)=>M(new THREE.ConeGeometry(r,h,5),col),eye=T>=3?'#ff3a1a':'#ffd21a';
+  const eyes=(x,y,z,s=.04)=>{if(T<2)return;for(const d of[-1,1])add(M(bx(s,s,s*.7),eye,{basic:true}),d*x,y,z)};
+  if(k==='boar'){for(const d of[-1,1])add(cone(.035+.008*T,.14+.05*T,'#f2efe6'),d*.13,.4,.66,.9);eyes(.09,.5,.64);
+    if(T>=2)for(let i=0;i<5;i++)add(cone(.045,.16+.03*T,'#1e1410'),0,.7,-.26+i*.13,-.25)}
+  else if(k==='goat'){for(const d of[-1,1]){const h=M(new THREE.TorusGeometry(.1+.02*T,.03,5,10,Math.PI*1.25),'#4a3a2a');add(h,d*.1,.84,.28,0,0);h.rotation.y=d*Math.PI/2}eyes(.07,.7,.51,.035);
+    if(T>=2)add(M(bx(.1,.16,.06),'#cfc9bd'),0,.5,.5)}
+  else if(k==='lizard'){for(let i=0;i<4+T;i++)add(cone(.04,.1+.03*T,'#2e3a22'),0,.28,-.3+i*.13);eyes(.08,.22,.58,.035);if(T>=2)add(cone(.07,.24,'#2e3a22'),0,.2,-.9,-Math.PI/2)}
+  else if(k==='snake'){add(M(bx(.2+.04*T,.02,.14),'#2f5a1c'),0,.09,.14);eyes(.03,.08,.26,.022);if(T>=2)add(M(bx(.012,.012,.1),'#ff3a1a',{basic:true}),0,.05,.33)}
+  else if(k==='ccrab'){for(let i=0;i<2+T;i++)add(cone(.03,.08+.02*T,'#2a2a6a'),-.1+i*.07,.2,-.02);eyes(.06,.23,.11,.03);for(const d of[-1,1])add(M(bx(.2,.09,.16),'#f0b050'),d*.19,.14,.2)}
+  if(T>=3){const R={boar:.62,goat:.6,lizard:.6,snake:.34,ccrab:.34}[k];const au=new THREE.Mesh(geo('wAura',()=>new THREE.SphereGeometry(1,10,8)),new THREE.MeshBasicMaterial({color:0xff4a1a,transparent:true,opacity:.14,depthWrite:false}));
+    au.scale.set(R,R*.8,R*1.25);au.position.y=R*.7;g.add(au);m.aura=au}}
+attachAnimalMesh=(f=>function(a){if(WILD[a.kind]&&a.lv==null)wildRoll(a);const r=f.apply(this,arguments);if(WILD[a.kind])wildLook(a);return r})(attachAnimalMesh);
+drawAnimals=(f=>function(dt){const r=f.apply(this,arguments);const t=performance.now();
+  for(const a of G.animals){if(!a.elite&&(a.lv||1)<9)continue;const m=AM.get(a);if(!m||!m.aura||!m.g.visible)continue;m.aura.material.opacity=.12+.07*Math.sin(t/260);
+    const mv=Math.hypot(a.x-(a._lx??a.x),a.z-(a._lz??a.z));a._lx=a.x;a._lz=a.z;a._tr=(a._tr||0)-dt;if(mv>.003&&a._tr<=0){a._tr=.3;burst(a.x,Math.max(heightAt(a.x,a.z),0)+.08,a.z,Math.random()<.5?'#ff8a3a':'#ffd34d',2,{up:.6,spread:.3,life:.5,speed:.5,grav:-.3})}}
+  return r})(drawAnimals);
+
+/* 사냥: 레벨이 높을수록 필요한 공격력·체력·피해가 오르고 보상도 커진다 */
+const huntNeed=a=>{const H=HUNT_MG[a.kind];return H?H.need+Math.floor(((a.lv||1)-1)/3):0};
+animalLabel=(f=>function(a,w){let s=f.apply(this,arguments);if(!WILD[a.kind]||!a.lv)return s;
+  if(a.elite)s=s.replace(ANIMAL[a.kind].name,ELITE[a.kind]);const need=huntNeed(a);
+  return `${a.elite?'👑 ':''}Lv${a.lv} ${s}${need&&w.type!=='ranged'&&w.atk<need&&w.atk>=HUNT_MG[a.kind].need?` (공격력 ${need} 이상 필요)`:''}`})(animalLabel);
+hunt=(f=>function(a){const H=HUNT_MG[a.kind],lv=a.lv||1,kind=a.kind,el=a.elite;
+  if(H&&lv>1){const wp=weapon(),need=huntNeed(a);if(wp.type!=='ranged'&&wp.atk>=H.need&&wp.atk<need){if(kind==='goat')a.calm=5;else a.angry=4;
+    const m=`Lv${lv} ${wildName(a)}에겐 ${wp.name}(공격력 ${wp.atk})이 안 통한다! 공격력 ${need} 이상이 필요해 — 더 좋은 무기, ⚔ 버프 요리, 🦷 송곳니 날을 써 보자.`;log(m);toast(m);updateUI();return}}
+  const r=f.apply(this,arguments);
+  if((kind==='snake'||kind==='ccrab')&&!G.animals.includes(a)){const ex=Math.floor((lv-1)/3)+(el?1:0);
+    if(ex>0){if(kind==='snake')G.inv.meat+=ex;else G.inv.crab+=ex;floatAtPlayer(`Lv${lv} 보너스 +${ex}`,'#ffd34d',2)}
+    if(el){G.inv.fang++;setTimeout(()=>{showCard('fang',`👑 ${ELITE[kind]} 사냥!`,'🦷 맹수의 송곳니 +1');flush()},900)}}
+  return r})(hunt);
+startBoarHunt=(f=>function(a){const r=f.apply(this,arguments),L=a.lv||1;
+  if(MG&&MG.type==='boar'&&MG.a===a){MG.lv=L;if(L>1||a.elite){MG.hp=MG.maxhp=Math.round(MG.hp*(1+.22*(L-1)))+(a.elite?2:0);MG.dur*=Math.max(.7,1-.03*(L-1));
+    const T=document.getElementById('mgTitle');T.textContent=T.textContent.replace(HUNT_MG[a.kind].name,`${a.elite?'👑 ':''}Lv${L} ${wildName(a)}`);
+    MG.msg=`${a.elite?'👑 우두머리급이다! ':''}Lv${L} — 더 단단하고 더 아프다! `+MG.msg}}
+  return r})(startBoarHunt);
+finishBoar=(f=>function(){const m=MG,a=m&&m.a,won=!!(m&&m.hp<=0&&m.kind!=='shark'),L=(a&&a.lv)||1,el=!!(a&&a.elite),nm=a?wildName(a):'';
+  const r=f.apply(this,arguments);
+  if(won&&a&&(L>1||el)){const meat=Math.floor((L-1)/2),lea=Math.floor((L-1)/3);G.inv.meat+=meat;G.inv.leather+=lea;if(el){G.inv.fang++;G.inv.bone++}gainXP('hunt',3*(L-1));
+    const t=[meat&&`날고기 +${meat}`,lea&&`가죽 +${lea}`,el&&'🦷 맹수의 송곳니 +1 · 뼈 +1'].filter(Boolean).join(' · ');
+    if(t)setTimeout(()=>{if(!G||G.over)return;showCard(el?'fang':'levelup',`${el?'👑 ':''}Lv${L} 사냥 보너스!`,t);log(`Lv${L} ${nm} 사냥 보너스: ${t}`);flush()},1000)}
+  return r})(finishBoar);
+mgRender=(f=>function(now){f.apply(this,arguments);const m=MG;if(!m||m.type!=='boar'||m.kind==='shark'||!(m.lv>1))return;const c=mgx;c.save();c.textAlign='left';c.textBaseline='middle';
+  c.font='900 13px sans-serif';c.lineWidth=4;c.strokeStyle='rgba(0,0,0,.7)';const s=`${m.a&&m.a.elite?'👑 ':''}Lv${m.lv}`;c.strokeText(s,340,52);c.fillStyle=m.lv>=7?'#ff5a3a':m.lv>=5?'#ffb347':'#ffd34d';c.fillText(s,340,52);c.restore()})(mgRender);
+RECIPES.push({id:'fangEdge',grp:'hand',name:'🦷 송곳니 날 세우기',cost:{fang:2,stone:1},desc:'모든 무기 공격력 +1 (최대 +3) · 송곳니는 👑 우두머리급 동물에게서',ok:()=>((G.fangUp||0)<3),make:()=>{G.fangUp=(G.fangUp||0)+1;log(`🦷 무기에 송곳니 날을 세웠다. (모든 무기 공격력 +${G.fangUp})`)},h:.3});
+mkMon=(f=>function(type,x,y){const m=f(type,x,y),k=1+.18*(((G&&G.il)||1)-1);m.hp=m.mhp=Math.round(m.hp*k);return m})(mkMon);
+
+/* 상태바: 섬 레벨 · 버프 */
+{const hb=document.getElementById('hudBot'),il=document.createElement('span'),bf=document.createElement('span');il.id='ilChip';bf.id='buffChip';il.className=bf.className='chip';il.style.cssText='color:#ffe9a8;font-weight:bold;display:none';bf.style.cssText='color:#9fe0a0;font-weight:bold;display:none';if(hb){hb.appendChild(il);hb.appendChild(bf)}
+  updateUI=(f=>function(){const r=f.apply(this,arguments);if(!G)return r;const L=G.il||1,a=`🏝 섬 Lv${L}`;il.style.display=G.started&&L>1?'':'none';if(il.textContent!==a)il.textContent=a;
+    const on=Object.keys(BUFF_DEF).filter(buffOn),s=on.length?'💪 '+on.map(t=>BUFF_DEF[t][0]+(t==='atk'?'+'+G.buff.atk.v:'')).join('')+` ${Math.max(1,Math.ceil(Math.min(...on.map(t=>G.buff[t].u-G.time))))}h`:'';
+    bf.style.display=s&&G.started?'':'none';if(bf.textContent!==s)bf.textContent=s;return r})(updateUI)}
+
 /* ---------- 📋 할 일 상자 합치기: 📌 지금 할 일(가이드·구조 길잡이)을 오늘의 할 일 상자 안으로 ---------- */
 {const lp=document.getElementById('leftPanel'),head=lp.querySelector('.lpHead'),body=document.getElementById('lpBody'),fb=document.getElementById('lpFold');
   const top=document.createElement('div');top.id='lpTop';top.innerHTML='<b id="lpTitle">📋 할 일</b><span id="lpSum"></span>';top.appendChild(fb);
@@ -5207,7 +5303,7 @@ const TC=(()=>{
   const SLOT=[[-92,-61],[-114,0],[-92,61],[-164,-61],[-180,0],[-164,61]],MORE=[-244,0],REMO={berry:'🍒',coconut:'🥥',meat:'🥩',fish:'🐟',crab:'🦀',clam:'🐚',egg:'🥚',tegg:'🥚',octo:'🐙',batmeat:'🦇',snail:'🐌',mossberry:'🫐',mush:'🍄',potato:'🥔',dirty:'🟤',clean:'💧',goatSteak:'🥩',creamSoup:'🥣',seafood:'🦐',omelet:'🍳',chefCourse:'🍽️'};
   // 효과 미리보기: 실제 효과 함수를 값만 기록하는 함수로 바꿔 한 번 돌려 보고 되돌린다 (표를 따로 두지 않아 항상 게임과 같음)
   function itemFx(k){const ck=k+':'+G.skills.cook.lv;if(fxC[ck])return fxC[ck];const r={h:0,t:0,p:0},sv=[eat,drink,mood,risk,log],bt=G.inv.bottle,hp=G.hp;
-    try{eat=(h,t=0)=>{r.h+=h;r.t+=t};drink=t=>{r.t+=t};mood=()=>{};risk=p=>{r.p=Math.max(r.p,p)};log=()=>{};USE[k]()}catch(e){}finally{[eat,drink,mood,risk,log]=sv;G.inv.bottle=bt;G.hp=hp}
+    try{eat=(h,t=0)=>{r.h+=h;r.t+=t};drink=t=>{r.t+=t};mood=()=>{};risk=p=>{r.p=Math.max(r.p,p)};log=()=>{};FX_PREVIEW=true;USE[k]()}catch(e){}finally{FX_PREVIEW=false;[eat,drink,mood,risk,log]=sv;G.inv.bottle=bt;G.hp=hp}
     return fxC[ck]=r}
   function radList(){const L=(RAD.open==='food'?FOOD_ORDER:WATER_ORDER).filter(k=>G.inv[k]>0&&USE[k]);
     return L.map((k,i)=>[k,DISHES[k]?0:itemFx(k).p?1+itemFx(k).p:1,i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(a=>a[0])}
@@ -5216,7 +5312,7 @@ const TC=(()=>{
     RAD.sig=L.map(k=>k+G.inv[k]).join();rad.className='on';
     if(!L.length){rad.innerHTML=`<div class="radmsg" style="right:${Math.round(s.right-$('tcEat').getBoundingClientRect().left+10)}px;top:${Math.round(cy)}px">${food?'🍖 먹을 게 없어!':'💧 마실 게 없어!'}<br>${D?'섬에서 챙겨 오자':food?'덤불에서 열매를 딸 수 있어':'야자나무에서 코코넛을 따거나 민물을 찾자'}${D?'':`<br>${food?'<button data-w="berry">📍 덤불</button>':'<button data-w="coco">📍 야자나무</button><button data-w="fresh">📍 민물</button>'}`}</div>`;return}
     const pages=Math.ceil(L.length/6);RAD.page%=pages;const V=L.slice(RAD.page*6,RAD.page*6+6),at=([x,y])=>`left:${Math.round(cx+x)}px;top:${Math.round(cy+y)}px`;
-    rad.innerHTML=V.map((k,i)=>{const f=itemFx(k);return `<button class="rdi${f.p?' bad':''}" data-k="${k}" style="${at(SLOT[i])}">${ICONS[k]?`<canvas width="114" height="78" data-i="${k}"></canvas>`:`<span class="re">${REMO[k]||'🍲'}</span>`}<span class="rn">${NAMES[k]}</span><span class="rf">${f.p?`+${Math.round(food?f.h:f.t)} 🤢${Math.round(f.p*100)}%`:food?`🍖+${Math.round(f.h)}`:`💧+${Math.round(f.t)}`}</span><span class="rc">${G.inv[k]}</span></button>`}).join('')
+    rad.innerHTML=V.map((k,i)=>{const f=itemFx(k);return `<button class="rdi${f.p?' bad':''}" data-k="${k}" style="${at(SLOT[i])}">${ICONS[k]?`<canvas width="114" height="78" data-i="${k}"></canvas>`:`<span class="re">${REMO[k]||'🍲'}</span>`}<span class="rn">${buffIcons(k)}${NAMES[k]}</span><span class="rf">${f.p?`+${Math.round(food?f.h:f.t)} 🤢${Math.round(f.p*100)}%`:food?`🍖+${Math.round(f.h)}`:`💧+${Math.round(f.t)}`}</span><span class="rc">${G.inv[k]}</span></button>`}).join('')
       +(pages>1?`<button class="rdi" data-more="1" style="${at(MORE)}"><span class="re">···</span><span class="rf">${RAD.page+1}/${pages}</span></button>`:'');
     rad.querySelectorAll('canvas').forEach(c=>drawIcon(c,c.dataset.i))}
   function radToggle(m){if(RAD.open===m){radClose();return}radClose();Object.assign(RAD,{open:m,page:0,j:JOY.on});body.classList.add('rad-open');$(m==='food'?'tcEat':'tcDrink').classList.add('on');radDraw();sfx('tok')}
