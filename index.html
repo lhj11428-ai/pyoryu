@@ -267,6 +267,15 @@ body.touch #guideEl.fold::before{content:"📌 "}body.touch #guideEl.fold>button
 #leftPanel.fold #guideEl>b{font-size:12.5px!important;display:inline-block;max-width:128px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
 #leftPanel.fold #guideEl>button{margin:0 0 0 6px!important}
 #leftPanel #guideEl>button{padding:3px 9px!important;font-size:11.5px}
+#leftPanel.tut #lpTop,#leftPanel.tut #lpBody,#leftPanel.tut #lpAlt{display:none!important}
+#leftPanel.tut #guideEl{border-bottom:0!important;padding:0!important;margin:0;font-size:12.5px!important;line-height:1.45!important}
+#leftPanel.goal #guideEl{border-bottom:0!important;border-top:1px solid #ffffff1f!important;padding:6px 0 0!important;margin:8px 0 0}
+#leftPanel.fold.goal #guideEl{display:none!important}#leftPanel.fold.goal #lpAlt{display:block}
+.gdots{letter-spacing:1px;margin-left:4px;font-size:10px;vertical-align:1px}.gdots i{font-style:normal;color:#ffffff55}.gdots i.d{color:#7fe08a}.gdots i.c{color:#ffd34d}
+#tutBan{position:absolute;left:50%;top:84px;transform:translateX(-50%);z-index:32;pointer-events:none;display:none;background:rgba(18,28,40,.94);border:2px solid #f2b84b;border-radius:14px;padding:7px 18px;text-align:center;color:#fff;font-size:14px;line-height:1.45;white-space:nowrap;box-shadow:0 6px 20px #000a}
+#tutBan b{color:#7fe08a;font-size:16px}#tutBan.on{display:block;animation:tutPop 2.8s ease-out both}
+@keyframes tutPop{0%{opacity:0;transform:translateX(-50%) scale(.6)}10%{opacity:1;transform:translateX(-50%) scale(1.08)}16%{transform:translateX(-50%) scale(1)}82%{opacity:1}100%{opacity:0}}
+.tcPulse{animation:tcPulse .7s ease-in-out 6}@keyframes tcPulse{50%{box-shadow:0 0 0 5px #ffd34d,0 0 22px #ffd34d;border-color:#ffd34d}}
 #lpAlt{display:none;font-size:12.5px;line-height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 #leftPanel.fold.noguide #lpAlt{display:block}
 #leftPanel .lpHead{margin:2px 0}
@@ -337,7 +346,7 @@ body.touch #mgTitle{grid-column:2;grid-row:1;margin:0}body.touch #mgHint{grid-co
     <div id="dhud"></div>
     <div id="hint"></div>
     <div id="toast"></div>
-    <div id="wxTint"></div><div id="wxFlash"></div>
+    <div id="wxTint"></div><div id="wxFlash"></div><div id="tutBan"></div>
     <div id="guideEl" style="display:none;position:absolute;left:12px;bottom:16px;max-width:310px;background:rgba(20,26,40,.84);color:#fff;padding:9px 12px;border-radius:10px;font-size:13px;line-height:1.5;z-index:12;pointer-events:none;border:1px solid #f2b84b88"></div>
     <div id="edgeEl" style="display:none;position:absolute;transform:translate(-50%,-50%);background:rgba(20,26,40,.85);color:#ffd34d;padding:4px 10px;border-radius:14px;font-size:14px;font-weight:bold;z-index:13;pointer-events:none;white-space:nowrap"><span id="edgeArrowA" style="display:inline-block">➤</span> <span id="edgeArrowL"></span></div>
     <div id="tipEl" style="display:none;position:absolute;left:50%;bottom:92px;transform:translateX(-50%);width:max-content;max-width:min(480px,90%);background:#fff6d8;color:#3a2a10;padding:10px 16px;border-radius:12px;font-size:14px;line-height:1.5;z-index:25;box-shadow:0 4px 14px #0006;cursor:pointer"></div>
@@ -3630,15 +3639,15 @@ function guideTick(dt){
   if((guideT-=dt)>0)return;guideT=.5;
   if(G.guide==null)G.guide=0;
   const g0=G.guide;while(G.guide<GUIDE.length&&GUIDE[G.guide].ok())G.guide++;
-  if(G.guide>g0){if(G.guide<GUIDE.length){if(hintsOn())toast(`✅ 잘했어! 다음: ${GUIDE[G.guide].t}`)}
-    else if(!G.flags.guideDone){G.flags.guideDone=1;G.inv.meal+=2;mood(10);showCard('meal','🎉 첫날 가이드 완료!','구운 음식 +2 · 기분 +10 — 이제 자유롭게 살아남아 봐!');log('🎉 첫날 가이드를 모두 끝냈다! (구운 음식 +2, 기분 +10) — 막히면 💡 힌트(H)를 눌러 봐.');updateUI()}}
+  if(G.guide>g0){if(G.guide<GUIDE.length){if(hintsOn())tutNext()}
+    else if(!G.flags.guideDone){G.flags.guideDone=1;G.inv.meal+=2;mood(10);showCard('meal','🎉 생존 수업 끝!','구운 음식 +2 · 기분 +10 — 이제 자유롭게 살아남아 봐!');log('🎉 생존 수업을 모두 끝냈다! (구운 음식 +2, 기분 +10) — 막히면 💡 힌트(H)를 눌러 봐.');updateUI()}}
   const st=G.guide<GUIDE.length?GUIDE[G.guide]:null;
   guideTgt=null;
   const fl=st&&!D?(typeof st.find==='function'?st.find():st.find):null;
   if(fl){let bd=40;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const o=G.obj[y][x];if(o&&fl.includes(o.type)){const d=Math.hypot(x+.5-G.px,y+.5-G.py);if(d<bd){bd=d;guideTgt=[x,y,o.type]}}}}
   const show=hintsOn()&&st&&!D&&G.modal!=='creator';
   guideEl.style.display=show?'block':'none';
-  if(show){const h=`<span style="color:#f2b84b;font-weight:bold">📌 다음 할 일 (${G.guide+1}/${GUIDE.length})</span><br><b style="font-size:14px">${st.t}</b>${st.p?` <span style="color:#9fd49f">${st.p()}</span>`:''}${st.k?` <button data-gg="1" style="pointer-events:auto;cursor:pointer;background:#f2b84b;color:#1b1408;border:0;border-radius:6px;padding:2px 8px;font-weight:bold">${qTgt&&qTgt.k===st.k?'📍 끄기':'📍 어디?'}</button>`:''}<br><span style="opacity:.8">${st.tip}</span>${guideTgt?`<br><span style="color:#ffd34d">${Math.hypot(guideTgt[0]+.5-G.px,guideTgt[1]+.5-G.py)>6?`➤ 노란 화살표를 따라가 봐 (${ARROW_LBL[guideTgt[2]]||''})`:'👀 바로 근처에 있어! 흰 고리가 보이면 E'}</span>`:''}`;if(guideEl.dataset.h!==h){guideEl.dataset.h=h;guideEl.innerHTML=h}}
+  if(show){const h=`<span style="color:#f2b84b;font-weight:bold">🏕 생존 수업 ${G.guide+1}/${GUIDE.length} <span class="gdots">${GUIDE.map((_,i)=>i<G.guide?'<i class="d">●</i>':i===G.guide?'<i class="c">●</i>':'<i>○</i>').join('')}</span></span><br><b style="font-size:14px">${st.t}</b>${st.p?` <span style="color:#9fd49f">${st.p()}</span>`:''}${st.k?` <button data-gg="1" style="pointer-events:auto;cursor:pointer;background:#f2b84b;color:#1b1408;border:0;border-radius:6px;padding:2px 8px;font-weight:bold">${qTgt&&qTgt.k===st.k?'📍 끄기':'📍 어디?'}</button>`:''}<br><span style="opacity:.8">${st.tip}</span>${guideTgt?`<br><span style="color:#ffd34d">${Math.hypot(guideTgt[0]+.5-G.px,guideTgt[1]+.5-G.py)>6?`➤ 노란 화살표를 따라가 봐 (${ARROW_LBL[guideTgt[2]]||''})`:'👀 바로 근처에 있어! 흰 고리가 보이면 E'}</span>`:''}`;if(guideEl.dataset.h!==h){guideEl.dataset.h=h;guideEl.innerHTML=h}}
   if(!hintsOn()||G.modal||paused||tipT>0)return;
   SETTINGS.seen=SETTINGS.seen||{};
   for(const hn of HINTS){if(SETTINGS.seen[hn.id])continue;if(hn.c()){SETTINGS.seen[hn.id]=1;saveSettings();showTip(hn.t());break}}
@@ -4182,7 +4191,7 @@ openScene=(f=>function(id){if(id==='petSpin'){if(G.pet&&G.pet.spins>0)startPetSp
 
 /* ---------- 🔓 단계별로 열리는 화면 ---------- */
 const UI_STEPS=[
-  ['quests',()=>true,'📋 오늘의 할 일이야! 3개 다 하면 🎁 선물 상자! (📍 어디? 를 누르면 위치를 알려줘)','#quests'],
+  ['quests',()=>!hintsOn()||G.guide>=GUIDE.length,'📋 이제 매일 「오늘의 할 일」 3개가 생겨! 다 하면 🎁 선물 상자! (📍 어디? 를 누르면 위치를 알려줘)','#leftPanel'],
   ['craft',()=>G.inv.wood>0||G.inv.stone>0||G.tools.axe,'🛠 제작이 열렸어! 나무 3 · 돌 2로 돌도끼를 만들어 보자','#crafts'],
   ['skills',()=>Object.values(G.skills).some(s=>s.lv>1||s.xp>0),'💪 숙련도가 생겼어! 채집·사냥·요리를 할수록 레벨이 올라','.lpSk'],
   ['hand2',()=>G.tools.axe,'🔓 새 레시피가 열렸어! 투석구·작살·횃불·낚싯대…','#crafts'],
@@ -4206,7 +4215,7 @@ function uiCallout(sel,txt){
   tip.onclick=()=>tip.remove();setTimeout(()=>{tip.classList.add('bye');setTimeout(()=>tip.remove(),400)},5000);
 }
 function uiTick(){
-  if(!G||!G.started||G.over||!G.ui||SETTINGS.uiAll||G.modal)return;
+  if(!G||!G.started||G.over||!G.ui||SETTINGS.uiAll||G.modal||document.querySelector('.uiTip'))return;
   for(const [k,c,t,sel] of UI_STEPS)if(!G.ui[k]&&c()){G.ui[k]=1;log(t.replace(/!.*$/,'!'));applyUI();setTimeout(()=>uiCallout(sel,t),60);return}
 }
 const HAND1=['axe'],BUILD1=['fire','shelter'];
@@ -4557,7 +4566,7 @@ guideTick=(f=>function(dt){f.apply(this,arguments);
   if(!G||!G.started||G.over||D||!hintsOn()||G.modal==='creator'||G.guide<GUIDE.length||guideEl.style.display==='block')return;
   if(dayOf()<2&&G.story.ch<2)return;
   const st=rescueStep();if(!st){return}
-  const h=`<span style="color:#7fd8ff;font-weight:bold">📻 구조 길잡이</span><br><b style="font-size:14px">${st.t}</b>${st.p?` <span style="color:#9fd49f">${st.p}</span>`:''}<br><span style="opacity:.8">${st.tip}</span>${st.k?`<br><button data-gk="${st.k}" style="margin-top:4px;pointer-events:auto;cursor:pointer;background:#f2b84b;border:0;border-radius:6px;padding:2px 8px;font-weight:bold">📍 어디?</button>`:''}`;
+  const h=`<span style="color:#7fd8ff;font-weight:bold">🏁 큰 목표 — 구조 길잡이</span><br><b style="font-size:14px">${st.t}</b>${st.p?` <span style="color:#9fd49f">${st.p}</span>`:''}<br><span style="opacity:.8">${st.tip}</span>${st.k?`<br><button data-gk="${st.k}" style="margin-top:4px;pointer-events:auto;cursor:pointer;background:#f2b84b;border:0;border-radius:6px;padding:2px 8px;font-weight:bold">📍 어디?</button>`:''}`;
   if(guideEl.dataset.h!==h){guideEl.innerHTML=h;guideEl.dataset.h=h}guideEl.style.display='block';guideEl.style.pointerEvents='auto';
 })(guideTick);
 guideEl.addEventListener('click',e=>{if(e.target.closest('[data-gg]')){if(G&&G.started&&!G.modal&&!D)guideWhere();return}const b=e.target.closest('[data-gk]');if(b&&G&&G.started&&!G.modal&&!D){e.stopPropagation();setQTgt(b.dataset.gk)}});
@@ -4961,6 +4970,12 @@ startFishing=(f=>function(){const r=f.apply(this,arguments);if(MG&&MG.type==='fi
 /* 밤에 불가에 처음 앉으면 한 번 알려 주기 */
 updateUI=(f=>function(){const r=f.apply(this,arguments);if(G&&G.started&&!G.over&&!G.modal&&!D&&G.flags&&!G.flags.skyTip&&skyNight()&&G.storm<=0&&nearWarm()){G.flags.skyTip=1;const m='🌌 밤엔 모닥불·은신처에서 밤하늘을 볼 수 있어. 별자리도 찾고 별똥별에 소원도 빌어 봐!';toast(m);log(m)}return r})(updateUI);
 
+const tutOn=()=>!!(G&&G.started&&!G.over&&hintsOn()&&(G.guide||0)<GUIDE.length);
+const TUT_BTN=['tcAct','tcAct','tcBag','tcEat','tcDrink','tcBag','tcBag'];let tutBanT=0;
+function tutNext(){const st=GUIDE[G.guide],el=document.getElementById('tutBan');el.innerHTML=`<b>✅ 잘했어!</b><br>다음: ${st.t}`;el.style.top=toastEl.style.top||'84px';
+  el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(tutBanT);tutBanT=setTimeout(()=>el.classList.remove('on'),2800);sfx('quest');
+  let id=TUT_BTN[G.guide];if(id==='tcEat'&&!FOOD_ORDER.some(k=>G.inv[k]>0))id='tcAct';if(id==='tcDrink'&&!WATER_ORDER.some(k=>G.inv[k]>0))id='tcAct';
+  const b=document.getElementById(id);if(b){b.classList.remove('tcPulse');void b.offsetWidth;b.classList.add('tcPulse');setTimeout(()=>b.classList.remove('tcPulse'),4400)}}
 /* ---------- 📋 할 일 상자 합치기: 📌 지금 할 일(가이드·구조 길잡이)을 오늘의 할 일 상자 안으로 ---------- */
 {const lp=document.getElementById('leftPanel'),head=lp.querySelector('.lpHead'),body=document.getElementById('lpBody'),fb=document.getElementById('lpFold');
   const top=document.createElement('div');top.id='lpTop';top.innerHTML='<b id="lpTitle">📋 할 일</b><span id="lpSum"></span>';top.appendChild(fb);
@@ -4968,9 +4983,16 @@ updateUI=(f=>function(){const r=f.apply(this,arguments);if(G&&G.started&&!G.over
   lp.insertBefore(top,lp.firstChild);top.after(guideEl);guideEl.after(alt);body.insertBefore(head,body.firstChild);
   guideEl.addEventListener('click',e=>{if(!e.target.closest('button')&&lp.classList.contains('fold'))fb.click()});
   alt.addEventListener('click',()=>fb.click());
-  document.addEventListener('pointerdown',e=>{if(document.body.classList.contains('touch')&&!lp.classList.contains('fold')&&e.target.closest('#cv,#tcJoy'))fb.click()},true);
-  guideTick=(f=>function(){const r=f.apply(this,arguments);const off=guideEl.style.display!=='block';if(lp.classList.contains('noguide')!==off)lp.classList.toggle('noguide',off);return r})(guideTick);
+  document.addEventListener('pointerdown',e=>{if(document.body.classList.contains('touch')&&!lp.classList.contains('fold')&&!lp.classList.contains('tut')&&e.target.closest('#cv,#tcJoy'))fb.click()},true);
+  // 🏕 생존 수업 중엔 수업만 · 끝나면 오늘의 할 일(구조 길잡이는 맨 아래 '큰 목표')
+  let mode='';
+  guideTick=(f=>function(){const r=f.apply(this,arguments);if(!G)return r;const off=guideEl.style.display!=='block';if(lp.classList.contains('noguide')!==off)lp.classList.toggle('noguide',off);
+    const m=tutOn()?'tut':'goal';if(m!==mode){mode=m;lp.classList.toggle('tut',m==='tut');lp.classList.toggle('goal',m==='goal');
+      if(m==='tut'){top.after(guideEl);lp.classList.remove('fold')}else{body.appendChild(guideEl);lp.classList.toggle('fold',!!SETTINGS.lpFold)}}
+    else if(m==='tut'&&lp.classList.contains('fold'))lp.classList.remove('fold');
+    return r})(guideTick);
   updateUI=(f=>function(){const r=f.apply(this,arguments);if(!G||!G.quests)return r;
+    if(tutOn()&&G.started&&!D&&G.modal!=='creator')lp.style.display='block';
     const d=G.quests.filter(q=>q.done).length,s=uiOn('quests')?`📋 ${d}/${G.quests.length}`:'',el=document.getElementById('lpSum');if(el.textContent!==s)el.textContent=s;
     const q=G.quests.find(q=>!q.done),a=q?`⬜ ${q.text} ${Math.min(q.have,q.need)}/${q.need}`:'🎉 오늘 할 일을 다 했어!';if(alt.textContent!==a)alt.textContent=a;return r})(updateUI);}
 
