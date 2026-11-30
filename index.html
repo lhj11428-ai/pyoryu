@@ -5251,6 +5251,114 @@ mkMon=(f=>function(type,x,y){const m=f(type,x,y),k=1+.18*(((G&&G.il)||1)-1);m.hp
     const on=Object.keys(BUFF_DEF).filter(buffOn),s=on.length?'💪 '+on.map(t=>BUFF_DEF[t][0]+(t==='atk'?'+'+G.buff.atk.v:'')).join('')+` ${Math.max(1,Math.ceil(Math.min(...on.map(t=>G.buff[t].u-G.time))))}h`:'';
     bf.style.display=s&&G.started?'':'none';if(bf.textContent!==s)bf.textContent=s;return r})(updateUI)}
 
+/* ---------- ⚠ 위험 표시 · 죽었을 때 안내 · 오늘 아침으로 돌아가기 (v45) ---------- */
+/* 동물이 나보다 센지: 0 🟢 만만해 · 1 🟡 조심 · 2 🔴 위험 · 3 💀 지금은 못 이겨(무기 부족) */
+const DGR_TAG=['🟢 만만해','🟡 조심','🔴 위험','💀 못 이겨'];
+const DGR_SUGGEST=n=>n<=2?'돌도끼':n===3?'작살이나 불 몽둥이':n===4?'뼈 곤봉이나 쇠도끼':n===5?'쇠 단검':n===6?'갈고리 창':'수정 창';
+function dangerOf(a){const k=a.kind;if(!WILD[k]||!G)return null;
+  const wp=weapon(),mel=wp.type!=='ranged',L=a.lv||1,H=HUNT_MG[k],need=H?huntNeed(a):k==='ccrab'?3:2;
+  if(!mel||wp.atk<need)return{t:3,need,hit:H?H.dmg[isNight()?1:0]:k==='ccrab'?5:4};
+  if(!H){const hit=k==='ccrab'?4:4;return{t:G.hp<=12?2:G.hp<=30?1:0,need,hit}}
+  const i=isNight()?1:0,ehp=Math.round(H.hp[i]*(1+.22*(L-1)))+(a.elite?2:0),hit=Math.round(H.dmg[i]*(1+.15*(L-1))*(buffOn('def')?.8:1));
+  const rounds=ehp/(1.3+(wp.atk>=5?1:0)),exp=hit*(rounds*.35+1),ratio=exp/Math.max(1,G.hp);
+  return{t:ratio>=.9?2:ratio>=.45?1:0,need,hit}}
+animalLabel=(f=>function(a,w){const s=f.apply(this,arguments),d=dangerOf(a);return d?`${DGR_TAG[d.t]} · ${s}`:s})(animalLabel);
+
+/* 못 이기는 상대는 다치기 전에 막고, 위험한 상대는 한 번 물어본다 */
+const _dgrSeen={};
+SCN.dangerNo=()=>({title:G.tmp.title,text:G.tmp.text,choices:[{t:'알겠어!'}]});
+SCN.dangerAsk=()=>{const a=G.tmp.a;return{title:G.tmp.title,text:G.tmp.text,choices:[{t:'🏃 물러난다 (추천)',go:()=>{a.calm=6;a.angry=0}},{t:'⚔ 그래도 싸운다!',go:()=>{a._ok=G.time;hunt(a)}}]}};
+hunt=(f=>function(a){const d=dangerOf(a);
+  if(d&&d.t===3){const wp=weapon(),nm=`${a.lv>1?'Lv'+a.lv+' ':''}${wildName(a)}`,rg=wp.type==='ranged';
+    const line=rg?`${wp.name} 같은 원거리 무기로는 못 잡아. 가까이서 싸우는 무기로 바꿔 들자.`:`공격력 ${d.need} 이상인 무기가 필요해. (지금: ${wp.name} · 공격력 ${wp.atk})`;
+    const how=`👉 ${DGR_SUGGEST(d.need)}부터 만들어 오자. (🔨 만들기)`;
+    log(`💀 ${nm}에게는 아직 못 이긴다. ${line}`);
+    if(!_dgrSeen[a.kind]){_dgrSeen[a.kind]=1;G.tmp={title:'💀 지금은 못 이겨!',text:`${nm} — 그냥 덤비면 한 대에 체력이 ${d.hit}씩 깎여.\n\n${line}\n${how}\n\n이름 앞의 표시를 보면 알 수 있어:\n🟢 만만해 · 🟡 조심 · 🔴 위험 · 💀 못 이겨`};openScene('dangerNo')}
+    else toast(`💀 못 이겨! ${rg?'근접 무기가 필요해':`공격력 ${d.need} 이상 필요 (지금 ${wp.atk})`}`);
+    updateUI();return}
+  if(d&&d.t===2&&!(a._ok!=null&&G.time-a._ok<1&&G.time>=a._ok)){const nm=`${a.elite?'👑 ':''}${a.lv>1?'Lv'+a.lv+' ':''}${wildName(a)}`;
+    G.tmp={a,title:'🔴 위험한 상대야!',text:`${nm} — 지금의 나에겐 벅차다.\n\n❤ 내 체력 ${Math.ceil(G.hp)} / 100 · 한 대 맞으면 약 -${d.hit}\n\n먹고 자서 체력을 채우거나, 🛡 버프가 붙는 요리를 먹고 오면 훨씬 쉬워져.`};openScene('dangerAsk');return}
+  return f.apply(this,arguments)})(hunt);
+
+/* 머리 위 표시: 가까이 있는 🔴·💀 동물만 */
+const _dgrTex={};
+function dgrTex(t){if(_dgrTex[t])return _dgrTex[t];const cv=document.createElement('canvas');cv.width=cv.height=64;const c=cv.getContext('2d');
+  c.beginPath();c.arc(32,32,27,0,7);c.fillStyle=t===3?'rgba(20,20,26,.85)':'rgba(120,10,10,.85)';c.fill();c.lineWidth=4;c.strokeStyle=t===3?'#fff':'#ffd34d';c.stroke();
+  c.font='34px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(t===3?'💀':'❗',32,35);
+  const tx=new THREE.CanvasTexture(cv);return _dgrTex[t]=tx}
+let _dgrT=0;
+drawAnimals=(f=>function(dt){const r=f.apply(this,arguments);_dgrT-=dt||0;if(_dgrT>0)return r;_dgrT=.35;
+  for(const a of G.animals){const m=AM.get(a);if(!m)continue;let t=0;
+    if(WILD[a.kind]&&Math.hypot(a.x-G.px,a.z-G.py)<9){const d=dangerOf(a);if(d&&d.t>=2)t=d.t}
+    if(!t){if(m.dgr)m.dgr.visible=false;continue}
+    if(!m.dgr){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:dgrTex(t),transparent:true,depthWrite:false}));const gs=m.g.scale.y||1;sp.scale.set(.42/gs,.42/gs,1);
+      sp.position.y=(({boar:1.05,goat:1.15,lizard:.85,snake:.6,ccrab:.6})[a.kind]||1)/Math.max(.6,Math.min(gs,1.4));m.g.add(sp);m.dgr=sp;m.dgrT=t}
+    if(m.dgrT!==t){m.dgr.material.map=dgrTex(t);m.dgr.material.needsUpdate=true;m.dgrT=t}
+    m.dgr.visible=true}
+  return r})(drawAnimals);
+
+/* 맞았을 때 눈에 보이게 · 체력이 낮으면 화면 가장자리가 붉어진다 */
+{const st=document.createElement('style');st.textContent=`
+#hpVig{position:absolute;inset:0;pointer-events:none;z-index:6;box-shadow:inset 0 0 90px 26px rgba(200,0,0,.55);opacity:0;transition:opacity .4s}
+#hpVig.on{opacity:1;animation:hpVigP 1.1s ease-in-out infinite}
+@keyframes hpVigP{50%{box-shadow:inset 0 0 120px 40px rgba(220,0,0,.75)}}
+#mgQuit.flee{background:#e0463a!important;color:#fff!important;font-weight:900;animation:fleeP .5s ease-in-out infinite alternate}
+@keyframes fleeP{to{transform:scale(1.12);box-shadow:0 0 16px #ff5a4a}}`;document.head.appendChild(st);
+  const v=document.createElement('div');v.id='hpVig';(document.getElementById('game')||document.body).appendChild(v)}
+const hpVigEl=document.getElementById('hpVig');
+updateUI=(f=>function(){const r=f.apply(this,arguments);hpVigEl.classList.toggle('on',!!(G&&G.started&&!G.over&&!D&&G.hp>0&&G.hp<30));return r})(updateUI);
+let _lowT=0;
+hurt=(f=>function(n,c){const h0=G.hp,r=f.apply(this,arguments),lost=Math.round(h0-G.hp);
+  if(G.started&&!D&&lost>=3&&c&&!/굶주림|탈수|저체온증|식중독/.test(c)){
+    if(!MG)floatAtPlayer(`💥 -${lost} 체력`,'#ff6b6b');
+    if(!MG&&G.hp>0&&G.hp<=20&&performance.now()-_lowT>6000){_lowT=performance.now();toast(`⚠ 체력이 ${Math.ceil(G.hp)}밖에 안 남았어! 물러나서 먹고 쉬자`)}}
+  if(G.over&&!G.won)G.dwp={n:weapon().name,a:weapon().atk};
+  return r})(hurt);
+
+/* 사냥 미니게임: 내 체력 막대 · 한 대 더 맞으면 쓰러질 때 도망치기 강조 */
+const huntHit=m=>{const H=HUNT_MG[m.kind];return H?Math.round(H.dmg[isNight()?1:0]*(1+.15*((m.lv||1)-1))*(buffOn('def')?.8:1)):0};
+startBoarHunt=(f=>function(a){const r=f.apply(this,arguments);if(MG&&MG.type==='boar'&&MG.kind!=='shark')mgQuitEl.textContent='🏃 도망치기';return r})(startBoarHunt);
+closeMini=(f=>function(){mgQuitEl.classList.remove('flee');if(MG&&MG.type==='boar')mgQuitEl.textContent='그만두기 (Esc)';return f.apply(this,arguments)})(closeMini);
+mgRender=(f=>function(now){f.apply(this,arguments);const m=MG;if(!m||m.type!=='boar'||m.kind==='shark'){return}
+  const c=mgx,hp=Math.max(0,G.hp),hit=huntHit(m),low=hp>0&&hp<=hit&&m.hp>0;c.save();
+  _r(c,14,18,150,18,'rgba(0,0,0,.55)',9);_r(c,16,20,Math.max(2,146*hp/100),14,low?'#ff4a3a':hp<40?'#f2b84b':'#5fd07a',7);
+  c.font='bold 12px sans-serif';c.textAlign='left';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.8)';const s=`❤ 내 체력 ${Math.ceil(hp)}`;c.strokeText(s,22,28);c.fillStyle='#fff';c.fillText(s,22,28);
+  if(low){const p=.5+.5*Math.sin(now/140);c.strokeStyle=`rgba(255,40,30,${.45+.4*p})`;c.lineWidth=10;c.strokeRect(5,5,550,290);
+    c.font='900 15px sans-serif';c.textAlign='left';c.lineWidth=4;c.strokeStyle='rgba(0,0,0,.85)';const w=`⚠ 한 대 더 맞으면 쓰러져! (-${hit})`;c.strokeText(w,16,52);c.fillStyle='#ffd34d';c.fillText(w,16,52)}
+  c.restore();mgQuitEl.classList.toggle('flee',low)})(mgRender);
+
+/* 죽었을 때: 왜 죽었는지 + 다음엔 이렇게 + 오늘 아침으로 돌아가기 */
+const MORN_KEY='pyoryu-morning';
+const hasMorn=()=>{try{return !!localStorage.getItem(MORN_KEY)}catch(e){return false}};
+function mornSnap(){try{const raw=localStorage.getItem(SAVE_KEY);if(raw)localStorage.setItem(MORN_KEY,raw)}catch(e){}}
+saveGame=(f=>function(){const r=f.apply(this,arguments);if(r&&!hasMorn())mornSnap();return r})(saveGame);
+onDawn=(f=>function(){const r=f.apply(this,arguments);if(G&&!G.over&&saveGame())mornSnap();return r})(onDawn);
+newGame=(f=>function(){try{localStorage.removeItem(MORN_KEY)}catch(e){}return f.apply(this,arguments)})(newGame);
+function deathTip(){const c=G.cause||'',w=G.dwp;
+  const wl=w?` (그때 든 무기: ${w.n} · 공격력 ${w.a})`:'';
+  if(/야자집게|뱀/.test(c)&&w&&w.a>=(/뱀/.test(c)?2:3))return`무기는 충분했는데 체력이 너무 적을 때 덤볐어.${wl}\n먼저 먹고 자서 체력을 채우고 가자. 이름 앞에 🔴가 보이면 지금은 피하는 게 좋아.`;
+  if(/야자집게/.test(c))return`야자집게는 집게 힘이 아주 세. 공격력 3 이상인 무기(작살)를 만들고 다시 가자.${wl}\n이름 앞에 💀나 🔴가 보이면 피하는 게 답이야.`;
+  if(/뱀/.test(c))return`뱀은 공격력 2 이상인 무기(돌도끼)가 있어야 잡을 수 있어.${wl}\n풀숲에서 뱀이 보이면 돌아서 가자.`;
+  if(/멧돼지|산양|왕도마뱀/.test(c))return`센 동물은 체력이 넉넉할 때, 더 좋은 무기를 들고 싸우자.${wl}\n싸우다 빨간 테두리가 깜빡이면 바로 「🏃 도망치기」! 🛡 버프 요리도 큰 도움이 돼.`;
+  if(/굶주림/.test(c))return'배고픔이 0이 되면 체력이 계속 깎여. 열매를 따 두고, 고기·생선은 불에 구워서 챙겨 먹자.';
+  if(/탈수/.test(c))return'목마름이 0이 되면 금방 위험해져. 코코넛을 마시거나, 빗물받이를 만들어 물을 모아 두자.';
+  if(/저체온증/.test(c))return'밤과 비 오는 날은 추워. 해가 지기 전에 모닥불 옆이나 은신처(🏠 집)로 가자.';
+  if(/식중독/.test(c))return'날것이나 상한 음식을 먹으면 배탈이 나. 꼭 불에 익혀 먹자.';
+  if(/익사/.test(c))return'깊은 물에서는 기력이 빨리 닳아. 기력이 반쯤 남았을 때 돌아오자.';
+  if(/표류/.test(c))return'바다는 험해. 뗏목을 더 튼튼하게 고치고, 식량과 물을 넉넉히 싣고 떠나자.';
+  if(/벼락/.test(c))return'번개가 치는 날은 높은 곳과 큰 나무 밑이 위험해. 은신처 안에 있자.';
+  return'체력이 30 아래로 내려가면 화면 가장자리가 붉어져. 그땐 먹고, 마시고, 은신처에서 자서 회복하자.'}
+function retryMorning(){let d;try{d=JSON.parse(localStorage.getItem(MORN_KEY))}catch(e){}if(!d)return;
+  MG=null;VOY=null;if(typeof CUT!=='undefined'&&CUT.on)cutEnd(true);continueGame(d);G.over=false;G.won=false;G.cause=null;G.dwp=null;G.endScene=null;
+  G.hp=Math.max(G.hp,60);G.hunger=Math.max(G.hunger,50);G.thirst=Math.max(G.thirst,50);G.warm=Math.max(G.warm,50);G.sick=0;G.retry=(G.retry||0)+1;
+  log('🌅 눈을 떠 보니 오늘 아침이다. …꿈이었나? 이번엔 조심하자.');saveGame();updateUI();
+  setTimeout(()=>{toast('🌅 오늘 아침으로 돌아왔어. 이번엔 조심하자!')},400)}
+{const st=document.createElement('style');st.textContent=`@media(max-height:480px){#modal.dead #mart{display:none!important}#modal.dead #mc{display:grid!important;grid-template-columns:1.3fr 1fr 1fr;gap:6px}#modal.dead #mc button{margin:0}}
+#modal.dead #mc button:first-child{font-weight:900}`;document.head.appendChild(st)}
+openScene=(f=>function(id){mEl.classList.toggle('dead',id==='dead');return f.apply(this,arguments)})(openScene);
+SCN.dead=(o=>()=>{const s=o();s.text=s.text.split('\n\n')[0]+`\n\n💡 다음엔 이렇게!\n${deathTip()}`;
+  s.choices=[{t:'🌅 오늘 아침으로 돌아가서 다시 해 보기',c:()=>hasMorn(),go:()=>{retryMorning()}},...s.choices];return s})(SCN.dead);
+
 /* ---------- 📋 할 일 상자 합치기: 📌 지금 할 일(가이드·구조 길잡이)을 오늘의 할 일 상자 안으로 ---------- */
 {const lp=document.getElementById('leftPanel'),head=lp.querySelector('.lpHead'),body=document.getElementById('lpBody'),fb=document.getElementById('lpFold');
   const top=document.createElement('div');top.id='lpTop';top.innerHTML='<b id="lpTitle">📋 할 일</b><span id="lpSum"></span>';top.appendChild(fb);
