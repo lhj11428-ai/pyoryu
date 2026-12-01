@@ -5756,6 +5756,54 @@ startFromCreator=(f=>function(){if(!lkMirror)return f.apply(this,arguments);
 document.getElementById('cStart').onclick=()=>startFromCreator();
 if(SCN.restMenu){SCN.restMenu=(o=>()=>{const s=o();s.choices.splice(Math.max(0,s.choices.length-1),0,{t:'🪞 거울 보기 (모습 바꾸기)',go:()=>{openMirror();return '__creator'}});return s})(SCN.restMenu)}
 
+
+/* ---------- 🧩 UI 통일 (v50 · 폰): 글씨 3단계(작게 11.5 · 보통 13 · 크게 15) · 알림은 한 자리 한 모양으로 차례차례 · 획득 카드는 작은 띠 ---------- */
+{const st=document.createElement('style');st.textContent=`
+.box.diary h2{font-size:22px}.box.diary p{font-size:18px;line-height:27px}.box.diary{background:#fbf6e9 repeating-linear-gradient(#fbf6e9 0 26px,#ddd2ba 26px 27px)}
+body.touch .box.diary h2{font-size:18px!important}body.touch .box.diary p{font-size:16px!important;line-height:25px!important}
+body.touch .box.diary{background:#fbf6e9 repeating-linear-gradient(#fbf6e9 0 24px,#ddd2ba 24px 25px)!important}
+body.touch .box{border-radius:12px}
+body.touch .box h2{font-size:15px!important}body.touch .box p{font-size:14px!important;line-height:1.55!important}
+body.touch .box button{font-size:13px!important;min-height:40px;border-radius:9px}
+body.touch #side .ctile .cn{font-size:13px!important}body.touch #side .ctile .cc,body.touch #side .ctile .cc span,body.touch #side .ctile .cd{font-size:11.5px!important;line-height:1.3}
+body.touch #side .badge{font-size:11px!important}body.touch #side .help{font-size:11.5px!important}
+body.touch #side .card>b{font-size:13px!important}body.touch #side h1{font-size:15px!important}
+body.touch #side button{font-size:13px!important}body.touch #tcHead button{font-weight:bold}
+body.touch #hudBox #clock{font-size:13px!important}body.touch #hudBox #clock .sun{font-size:11.5px!important}
+body.touch #hudBot .chip{font-size:11px!important}body.touch #stats .st span{font-size:11.5px!important}
+body.touch #leftPanel,body.touch #leftPanel #guideEl{font-size:12.5px!important}
+body.touch #leftPanel.tut #guideEl>b{font-size:15px!important}body.touch #leftPanel #guideEl>button,body.touch #lpTop button,body.touch .qgo{font-size:12px!important}
+body.touch #lpAlt{font-size:13px!important}
+body.touch #hint{font-size:13px!important}
+body.touch #mgTitle{font-size:15px!important}body.touch #mgHint{font-size:13px!important}body.touch #mgQuit{font-size:13px!important}
+body.touch #tipEl,body.touch #tutBan,body.touch .uiTip{display:none!important}
+body.touch #toast{background:rgba(16,26,38,.95)!important;color:#fff!important;border:2px solid #f2b84b;border-radius:14px!important;font-size:13px!important;font-weight:bold;line-height:1.4;padding:6px 14px!important;box-shadow:0 4px 14px #0009!important;white-space:normal!important;text-align:center;transition:opacity .25s!important;pointer-events:none;z-index:33!important}
+body.touch #toast.on{pointer-events:auto}
+body.touch #toast[data-k="ok"]{border-color:#7fe08a}body.touch #toast[data-k="new"]{border-color:#ff9ad5}body.touch #toast[data-k="tip"]{border-color:#7fd0ff;font-weight:normal}
+body.touch #cards{left:var(--tc)!important;top:calc(var(--alertTop) + 40px)!important;transform:translateX(-50%)!important;flex-direction:column;align-items:center;gap:5px!important}
+body.touch .gcard{display:flex;align-items:center;gap:8px;width:auto!important;max-width:calc(100vw - var(--tl) - var(--tr) + 30px);padding:4px 12px 4px 6px!important;border-radius:14px!important;background:rgba(16,26,38,.95)!important;color:#fff!important;border:2px solid #f2b84b!important;box-shadow:0 4px 14px #0009!important;text-align:left!important;animation:none!important}
+body.touch .gcard canvas{width:46px!important;height:32px!important;margin:0!important;flex:none;border-radius:6px}
+body.touch .gcard .gt{font-size:13px!important;font-weight:bold;white-space:nowrap}body.touch .gcard .gs{font-size:11.5px!important;color:#cfe0ea!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.touch .gcard .gnew{font-size:11px!important;color:#ffd34d!important;white-space:nowrap;position:static!important;background:none!important;padding:0!important;transform:none!important}
+body.touch .gcard:nth-last-child(n+3){display:none!important}
+`;document.head.appendChild(st)}
+const touchOn=()=>document.body.classList.contains('touch');
+/* 알림 한 자리: 바로 뜨는 알림(toast)은 즉시, 나머지(잘했어 · NEW! · 💡 힌트)는 차례로 */
+const NQ={q:[],cur:null};
+function nShow(it){NQ.cur=it;toastEl.textContent=it.m;toastEl.dataset.k=it.k;toastEl.style.opacity=1;toastEl.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(nNext,it.d)}
+function nNext(){clearTimeout(toastTimer);NQ.cur=null;toastEl.style.opacity=0;toastEl.classList.remove('on');const n=NQ.q.shift();if(n)toastTimer=setTimeout(()=>{if(!NQ.cur)nShow(n)},280)}
+function notice(m,d=3200,k='n'){const it={m,d,k};if(NQ.cur){if(NQ.q.length<4)NQ.q.push(it)}else nShow(it)}
+toast=(f=>function(m){if(!touchOn())return f.apply(this,arguments);const c=NQ.cur;if(c&&c.k!=='t'&&!c.re){c.re=1;c.d=Math.min(c.d,2400);NQ.q.unshift(c)}nShow({m,d:2600,k:'t'})})(toast);
+toastEl.addEventListener('click',()=>{if(touchOn()&&NQ.cur)nNext()});
+tutNext=(f=>function(){const r=f.apply(this,arguments);if(touchOn()){const st=GUIDE[G.guide];if(st)notice(`✅ 잘했어! 다음: ${st.t}`,2800,'ok')}return r})(tutNext);
+uiCallout=(f=>function(sel,txt){const r=f.apply(this,arguments);if(touchOn()){document.querySelectorAll('.uiTip').forEach(e=>e.remove());notice('✨ NEW! '+String(txt).replace(/<[^>]+>/g,''),4500,'new')}return r})(uiCallout);
+showTip=(f=>function(t){const r=f.apply(this,arguments);if(touchOn())notice('💡 '+String(t).replace(/<[^>]+>/g,''),6000,'tip');return r})(showTip);
+/* 알림 자리는 할 일 상자 바로 밑 (상자 높이에 맞춰 따라감) */
+{let last='';guideTick=(f=>function(){const r=f.apply(this,arguments);if(touchOn()){const lp=document.getElementById('leftPanel');let top=46;
+    if(lp&&lp.offsetParent){const b=lp.getBoundingClientRect();top=(lp.classList.contains('fold')||lp.classList.contains('tut'))?Math.min(Math.max(b.bottom+5,40),120):46}
+    const v=Math.round(top)+'px';if(v!==last){last=v;document.body.style.setProperty('--alertTop',v)}
+    if(edgeEl.style.display==='block'&&parseFloat(edgeEl.style.top)<top+44)edgeEl.style.top=Math.round(top+44)+'px'}return r})(guideTick)}
+
 </script>
 </body>
 </html>
