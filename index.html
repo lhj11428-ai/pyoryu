@@ -5804,6 +5804,23 @@ showTip=(f=>function(t){const r=f.apply(this,arguments);if(touchOn())notice('�
     const v=Math.round(top)+'px';if(v!==last){last=v;document.body.style.setProperty('--alertTop',v)}
     if(edgeEl.style.display==='block'&&parseFloat(edgeEl.style.top)<top+44)edgeEl.style.top=Math.round(top+44)+'px'}return r})(guideTick)}
 
+
+/* ---------- 🧩 겹침 고치기 (v51 · 폰): 상태 막대가 늘어나도 제 칸 안에서 줄바꿈 · 대화창 글씨 보통 크기 · 던전 안내는 상태 밑 ---------- */
+{const st=document.createElement('style');st.textContent=`
+body.touch #hudBox #stats{flex-wrap:wrap!important;row-gap:3px!important;column-gap:6px!important;max-width:100%!important;box-sizing:border-box}
+body.touch #hudBox #clock{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+body.touch #hudBox #clock .sun{overflow:hidden;text-overflow:ellipsis;min-width:0}
+body.touch #hudBot{flex-wrap:wrap!important;max-height:34px}
+body.touch #dhud{top:calc(var(--hudB,58px) + 5px)!important}
+body.touch .box p{font-size:13px!important;line-height:1.5!important;margin-bottom:8px!important}
+body.touch .box.diary p{font-size:16px!important;line-height:25px!important}
+body.touch .box button{min-height:34px!important;padding:6px 11px!important}
+body.touch .box .choices,body.touch #mc{gap:5px}
+body.touch #cards{z-index:9!important}
+@media(max-height:340px){#tcCrouch{right:calc(152px + var(--sr,0px));bottom:calc(60px + var(--sb,0px))}}
+`;document.head.appendChild(st)}
+{let last='';guideTick=(f=>function(){const r=f.apply(this,arguments);if(touchOn()){const hb=document.getElementById('hudBox');if(hb&&hb.offsetParent){const v=Math.round(hb.getBoundingClientRect().bottom)+'px';if(v!==last){last=v;document.body.style.setProperty('--hudB',v)}}}return r})(guideTick)}
+
 </script>
 </body>
 </html>
