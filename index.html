@@ -5375,7 +5375,7 @@ newGame=(f=>function(){const r=f.apply(this,arguments);if(G&&G.flags)G.flags.tut
 {const st=document.createElement('style');const ids=['tcAct','tcBag','tcEat','tcDrink'],rs=['axe','fire','shelter'];
   st.textContent=`@keyframes tutGlow{from{box-shadow:0 0 0 2px #ffd34d,0 0 6px #ffd34d}to{box-shadow:0 0 0 6px #ffd34d,0 0 26px #ffb300;filter:brightness(1.25)}}
 ${ids.map(i=>`body[data-tutb="${i}"] #${i}`).join(',')},${rs.map(i=>`body[data-tut="${i}"] [data-craft="${i}"]`).join(',')},
-body[data-tutg="hand"] [data-tab="hand"]:not(.sel),body[data-tutg="build"] [data-tab="build"]:not(.sel),body[data-tutc="1"] #tcHead [data-dt="craft"]{animation:tutGlow .7s ease-in-out infinite alternate!important;border-color:#ffd34d!important;position:relative;z-index:2}
+body[data-tutg="hand"] [data-tab="hand"]:not(.sel),body[data-tutg="build"] [data-tab="build"]:not(.sel),body[data-tutc="1"] #tcHead [data-dt="craft"]{animation:tutGlow .7s ease-in-out infinite alternate!important;border-color:#ffd34d!important}
 .tut #guideEl{font-size:13.5px!important}.tut #guideEl b{font-size:17px!important}
 @media(max-height:340px){.tut #guideEl{font-size:12.5px!important}.tut #guideEl b{font-size:15px!important}}
 #introCut{position:fixed;inset:0;z-index:200;background:#000;display:none;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}
